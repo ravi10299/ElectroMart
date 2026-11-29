@@ -2,7 +2,7 @@
 
 Version 1.0 | Approved security baseline | 29 November 2026
 
-**Status: security target; implementation incomplete.** The [backend foundation](DEVELOPMENT_SETUP.md) now supplies identity migrations, permission seeds, closed business routes and foundation tests. Login, JWT issuance, session rotation/revocation, scoped business authorization and operational security controls remain implementation work. Read with [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md), [database design](DATABASE_DESIGN.md), [API design](API_DESIGN.md), [RBAC matrix](RBAC_MATRIX.md) and [implementation checklist](SECURITY_CHECKLIST.md).
+**Status: authentication backend implemented; full security acceptance incomplete.** [Implemented authentication](AUTHENTICATION.md) explains the actual first-Admin command, password policy, login/CSRF, RS256 access tokens, refresh rotation, current-session checks and revocation code. Angular coordination, scoped business authorization and operational controls remain work. [Development setup](DEVELOPMENT_SETUP.md) separates loopback development from the eventual HTTPS deployment. Read with [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md), [database design](DATABASE_DESIGN.md), [API design](API_DESIGN.md), [RBAC matrix](RBAC_MATRIX.md) and [implementation checklist](SECURITY_CHECKLIST.md).
 
 This is the security document previously called `SECURITY.md` in HLD/LLD. It resolves their open token, session and permission decisions. The earlier API/OpenAPI and 41-table database drafts still require the changes listed in section 13; this document and the RBAC matrix are the target policy when those drafts differ.
 
@@ -36,7 +36,7 @@ These are ElectroMart decisions, not claims of certification or universal standa
 
 ## 3. Components and normal request flow
 
-Names below are proposed responsibilities, not implemented classes.
+The names below describe target responsibilities. The concrete implemented backend classes and remaining frontend/operational responsibilities are mapped in [AUTHENTICATION.md](AUTHENTICATION.md).
 
 | Component | Responsibility |
 |---|---|

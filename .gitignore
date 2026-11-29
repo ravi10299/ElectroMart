@@ -38,3 +38,6 @@ logs/
 # Operating System
 .DS_Store
 Thumbs.db
+
+# Checked-in loopback profile contains only public settings and environment references
+!backend/src/main/resources/application-local.yml

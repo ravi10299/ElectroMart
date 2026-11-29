@@ -2,8 +2,9 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ElectroMart API",
-    "version": "1.0.0",
-    "description": "Design-stage contract; not implemented. JSON representation is valid YAML 1.2."
+    "version": "1.1.0",
+    "description": "Authentication milestone: seven /auth operations are implemented. The other 92 business operations remain design-stage drafts and are denied by the current backend, including for ADMIN. JSON representation is valid YAML 1.2. Consult the repository Backend CI workflow for verification evidence and API_DESIGN.md / SECURITY_DESIGN.md for scope and policy.",
+    "x-implementation-status": "auth-implemented; business-draft"
   },
   "servers": [
     {
@@ -10016,117 +10017,131 @@
         ]
       }
     },
-    "/auth/login": {
-      "post": {
-        "summary": "Login",
-        "operationId": "post_auth_login",
+    "/auth/csrf": {
+      "get": {
+        "summary": "Get CSRF synchronizer token",
+        "description": "Creates or reads the independent CSRF-only HTTP session and returns its matching framework token. Does not authenticate, issue access/refresh credentials or change business state. Session restart/expiry requires this bootstrap again. A Set-Cookie field appears only when a context is created.",
+        "operationId": "get_auth_csrf",
         "x-permission": "PUBLIC",
+        "x-implementation-status": "implemented",
         "security": [],
         "responses": {
           "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Token"
-                        }
-                      }
-                    }
-                  ]
-                }
+            "description": "Success. Authentication JSON and cookie handling follow this operation's lifecycle.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/AuthSetCookie"
               }
-            }
-          },
-          "400": {
-            "description": "Error",
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/AuthCsrfResponse"
                 }
               }
             }
           },
           "429": {
-            "description": "Error",
+            "$ref": "#/components/responses/AuthError429"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
+          },
+          "500": {
+            "$ref": "#/components/responses/AuthError500"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Login",
+        "description": "Verify username/password after CSRF, exact trusted origin and traffic checks. Success commits a seven-day session and refresh digest, returns access JSON, sets the refresh cookie and invalidates/expires the old CSRF context. Bootstrap CSRF again before another cookie-credential POST. An existing active refresh family returns 409 without creating another session. Five failed password checks within 15 minutes lock new login for 15 minutes without extending an active lock. Authorization bearer headers are ignored on this route.",
+        "operationId": "post_auth_login",
+        "x-permission": "PUBLIC",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "csrfSessionCookie": [],
+            "csrfTokenHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Authentication JSON and cookie handling follow this operation's lifecycle.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/AuthSetCookie"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/AuthTokenResponse"
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/AuthError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthError403"
+          },
+          "409": {
+            "$ref": "#/components/responses/AuthError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/AuthError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/AuthError415"
+          },
+          "429": {
+            "$ref": "#/components/responses/AuthError429"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
+          },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError500"
           }
         },
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AuthOrigin"
+          },
+          {
+            "$ref": "#/components/parameters/AuthReferer"
+          },
+          {
+            "$ref": "#/components/parameters/AuthFetchSite"
+          },
+          {
+            "$ref": "#/components/parameters/OptionalRefreshCookie"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -10141,261 +10156,164 @@
     },
     "/auth/refresh": {
       "post": {
-        "summary": "Rotate refresh token",
+        "summary": "Rotate refresh credential",
+        "description": "No request body is needed; an empty JSON object is tolerated. Requires the refresh cookie, matching CSRF context/token and trusted origin. Atomically consumes one predecessor and returns one successor without extending the absolute family expiry; CSRF context stays valid. Known predecessor reuse commits family revocation before 401, even when password change is required. No grace window, automatic timeout retry or Idempotency-Key replay is supported. Authorization bearer headers are ignored.",
         "operationId": "post_auth_refresh",
         "x-permission": "SESSION",
+        "x-implementation-status": "implemented",
         "security": [
           {
-            "refreshCookie": []
+            "refreshCookie": [],
+            "csrfSessionCookie": [],
+            "csrfTokenHeader": []
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Success. Authentication JSON and cookie handling follow this operation's lifecycle.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/AuthSetCookie"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Token"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/AuthTokenResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError403"
           },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/AuthError413"
           },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/AuthError415"
           },
           "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError429"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError500"
           }
         },
         "parameters": [
           {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/AuthOrigin"
+          },
+          {
+            "$ref": "#/components/parameters/AuthReferer"
+          },
+          {
+            "$ref": "#/components/parameters/AuthFetchSite"
           }
         ]
       }
     },
     "/auth/logout": {
       "post": {
-        "summary": "Revoke session",
+        "summary": "Logout and clear cookies",
+        "description": "No request body or target user/session ID. An empty JSON object is tolerated. Requires CSRF and trusted origin, but no access token and no valid refresh cookie. A known cookie, including a consumed predecessor, revokes its family. Missing/unknown/expired/revoked cookies receive the same 200 cleanup response. Success expires refresh and CSRF cookies and invalidates the CSRF context. Authorization bearer headers are ignored, including expired values.",
         "operationId": "post_auth_logout",
         "x-permission": "SESSION",
+        "x-implementation-status": "implemented",
         "security": [
           {
-            "refreshCookie": []
+            "csrfSessionCookie": [],
+            "csrfTokenHeader": []
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Success. Authentication JSON and cookie handling follow this operation's lifecycle.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/AuthSetCookie"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Object"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/AuthEmptyResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError400"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError403"
           },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/AuthError413"
           },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/AuthError415"
           },
           "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError429"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError500"
           }
         },
         "parameters": [
           {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/AuthOrigin"
+          },
+          {
+            "$ref": "#/components/parameters/AuthReferer"
+          },
+          {
+            "$ref": "#/components/parameters/AuthFetchSite"
+          },
+          {
+            "$ref": "#/components/parameters/OptionalRefreshCookie"
           }
         ]
       }
     },
     "/auth/logout-all": {
       "post": {
-        "summary": "Revoke all sessions",
+        "summary": "Logout all own sessions",
+        "description": "Bearer identity only; cookies do not authenticate this route and CSRF is not required. No request body or target user/session ID; an empty JSON object is tolerated. Atomically increments the user security generation and revokes every own family, including this request session, then clears refresh/CSRF cookies and context. Available while password change is required.",
         "operationId": "post_auth_logout_all",
         "x-permission": "AUTHENTICATED",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
@@ -10403,116 +10321,60 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Success. Authentication JSON and cookie handling follow this operation's lifecycle.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/AuthSetCookie"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Object"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/AuthEmptyResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError401"
           },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/AuthError413"
           },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/AuthError415"
           },
           "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError429"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError500"
           }
-        },
-        "parameters": []
+        }
       }
     },
     "/auth/me": {
       "get": {
-        "summary": "Current user",
+        "summary": "Read current authenticated user",
+        "description": "Bearer identity only; return the safe current user/shop/role/permission projection after fresh database checks. No password hashes, token digests or credentials. Available while password change is required. Cookies alone never authenticate this route.",
         "operationId": "get_auth_me",
         "x-permission": "AUTHENTICATED",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
@@ -10520,116 +10382,48 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/User"
-                        }
-                      }
-                    }
-                  ]
-                }
+            "description": "Success. Authentication JSON and cookie handling follow this operation's lifecycle.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
               }
-            }
-          },
-          "400": {
-            "description": "Error",
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/AuthUserResponse"
                 }
               }
             }
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError401"
           },
           "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError429"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError500"
           }
-        },
-        "parameters": []
+        }
       }
     },
     "/auth/change-password": {
       "post": {
-        "summary": "Change password",
+        "summary": "Change own password",
+        "description": "Bearer identity only; CSRF is not required and cookies do not establish identity. Verify currentPassword and enforce the new-password Unicode/UTF-8/denylist policy. Commit the new BCrypt12 hash, clear mustChangePassword, increment security generation and revoke every own family atomically. Success clears refresh/CSRF cookies/context; sign in again. Available to restricted temporary-password accounts.",
         "operationId": "post_auth_change_password",
         "x-permission": "AUTHENTICATED",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
@@ -10637,109 +10431,51 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Success. Authentication JSON and cookie handling follow this operation's lifecycle.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/AuthSetCookie"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Object"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/AuthEmptyResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError401"
           },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/AuthError413"
           },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/AuthError415"
           },
           "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError429"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/AuthError500"
           }
         },
-        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -13707,12 +13443,26 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "JWT"
+        "bearerFormat": "JWT",
+        "description": "RS256 access JWT with typ=at+jwt and trusted local kid. Required iss, aud, sub, sid, shop_id, security_version, iat, nbf, exp and jti; nominal lifetime at most 900 seconds. Every protected request also checks current MySQL user/session/shop/permissions. Cookies alone cannot authenticate these routes."
       },
       "refreshCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "refresh_token"
+        "name": "refresh_token",
+        "description": "Opaque 43-character unpadded base64url refresh credential generated from 32 random bytes. HttpOnly; Secure in HTTPS deployments; SameSite=Strict; Path=/api/v1/auth; no Domain. Absolute family lifetime seven days; every successful refresh rotates the value without extending that deadline. Stored only as a SHA-256 digest. Never supplied in JSON."
+      },
+      "csrfSessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "electromart_csrf_session",
+        "description": "Independent CSRF-only session, not user authentication. Obtain it from GET /auth/csrf. HttpOnly; Secure in HTTPS deployments; SameSite=Strict; Path=/api/v1/auth; no Domain or persistent Max-Age; server idle expiry 30 minutes. The associated X-CSRF-Token header is also required on cookie credential POSTs."
+      },
+      "csrfTokenHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "Framework-produced synchronizer token returned in data.token by GET /auth/csrf. Send with the matching electromart_csrf_session cookie. It is anti-CSRF proof, not a bearer identity."
       }
     },
     "schemas": {
@@ -13762,8 +13512,7 @@
                 "message": {
                   "type": "string"
                 }
-              },
-              "required": []
+              }
             }
           },
           "correlationId": {
@@ -13782,13 +13531,22 @@
       },
       "Login": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "username": {
-            "type": "string"
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$",
+            "description": "Canonicalized to lowercase ASCII using Locale.ROOT; not trimmed. Unknown, incorrect, inactive and locked accounts return the same credential failure."
           },
           "password": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 12,
+            "maxLength": 72,
+            "description": "At least 12 Unicode code points and at most 72 UTF-8 bytes, with no NUL or malformed Unicode. No trimming, normalization, case change or silent truncation. JSON Schema maxLength counts code points, so the server additionally enforces the UTF-8 byte bound. Never log or persist plaintext."
           }
         },
         "required": [
@@ -13798,31 +13556,61 @@
       },
       "Token": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "accessToken": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true,
+            "description": "RS256 bearer JWT; keep only in client memory. Never write it to localStorage, sessionStorage, URLs or logs."
           },
           "tokenType": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ],
+            "readOnly": true
           },
           "expiresIn": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 900,
+            "readOnly": true,
+            "description": "Nominal issued lifetime in whole seconds, clamped to the authoritative session expiry."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "UTC access-token expiry. Database session expiry/revocation can end eligibility earlier."
           }
         },
         "required": [
-          "accessToken"
+          "accessToken",
+          "tokenType",
+          "expiresIn",
+          "expiresAt"
         ]
       },
       "PasswordChange": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "currentPassword": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 12,
+            "maxLength": 72,
+            "description": "At least 12 Unicode code points and at most 72 UTF-8 bytes, with no NUL or malformed Unicode. No trimming, normalization, case change or silent truncation. JSON Schema maxLength counts code points, so the server additionally enforces the UTF-8 byte bound. Never log or persist plaintext."
           },
           "newPassword": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 12,
+            "maxLength": 72,
+            "description": "At least 12 Unicode code points and at most 72 UTF-8 bytes, with no NUL or malformed Unicode. No trimming, normalization, case change or silent truncation. JSON Schema maxLength counts code points, so the server additionally enforces the UTF-8 byte bound. Never log or persist plaintext. New credentials must also pass the bundled local common-password denylist."
           }
         },
         "required": [
@@ -15038,6 +14826,513 @@
         "required": [
           "id"
         ]
+      },
+      "AuthUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "username": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100,
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,99}$"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "MANAGER",
+              "CASHIER"
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Current database permission definitions, not claims taken from the JWT. This milestone still denies all business routes. mustChangePassword restrictions apply independently."
+          },
+          "shopId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Trusted configured single-shop scope, never selected by the caller."
+          },
+          "mustChangePassword": {
+            "type": "boolean",
+            "description": "When true, only me, change-password, logout and logout-all are permitted. Refresh returns 403 PASSWORD_CHANGE_REQUIRED."
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "role",
+          "permissions",
+          "shopId",
+          "mustChangePassword"
+        ]
+      },
+      "AuthCsrf": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Opaque framework-produced masked synchronizer token; keep in memory and send with its matching CSRF session cookie."
+          },
+          "headerName": {
+            "type": "string",
+            "enum": [
+              "X-CSRF-Token"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "headerName"
+        ]
+      },
+      "AuthEmpty": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Successful cleanup data is the empty object. Refresh/logout/logout-all need no request body; an empty JSON object is tolerated, but unknown fields are rejected."
+      },
+      "AuthSuccessEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "AuthTokenResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuthSuccessEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Token"
+              }
+            }
+          }
+        ]
+      },
+      "AuthCsrfResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuthSuccessEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/AuthCsrf"
+              }
+            }
+          }
+        ]
+      },
+      "AuthUserResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuthSuccessEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/AuthUser"
+              }
+            }
+          }
+        ]
+      },
+      "AuthEmptyResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuthSuccessEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/AuthEmpty"
+              }
+            }
+          }
+        ]
+      },
+      "AuthError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_REQUEST",
+              "INVALID_CREDENTIALS",
+              "UNAUTHENTICATED",
+              "FORBIDDEN",
+              "CSRF_INVALID",
+              "ORIGIN_INVALID",
+              "PASSWORD_CHANGE_REQUIRED",
+              "AUTH_SESSION_EXISTS",
+              "PASSWORD_POLICY",
+              "RATE_LIMITED",
+              "REQUEST_TOO_LARGE",
+              "UNSUPPORTED_MEDIA_TYPE",
+              "AUTH_STORE_UNAVAILABLE",
+              "INTERNAL_ERROR"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Safe public message without SQL, stack traces, keys or credentials."
+          },
+          "errors": {
+            "type": "array",
+            "maxItems": 0,
+            "items": {
+              "type": "object"
+            },
+            "description": "Currently an empty array; submitted secret values are never echoed."
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "message",
+          "errors",
+          "correlationId",
+          "timestamp"
+        ]
+      }
+    },
+    "parameters": {
+      "AuthOrigin": {
+        "name": "Origin",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Exact configured trusted origin (scheme, host and effective port). Required unless Referer proves that same origin. Missing/null/untrusted Origin evidence is rejected before credential work. Multiple Origin headers are rejected."
+      },
+      "AuthReferer": {
+        "name": "Referer",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uri"
+        },
+        "description": "Fallback origin evidence only when Origin is absent. Its parsed origin must exactly match the configured trusted origin; never suffix matching."
+      },
+      "AuthFetchSite": {
+        "name": "Sec-Fetch-Site",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "same-origin",
+            "same-site",
+            "none"
+          ]
+        },
+        "description": "When present on cookie credential POSTs, cross-site and unknown values are rejected. This does not replace Origin or CSRF checks."
+      },
+      "OptionalRefreshCookie": {
+        "name": "refresh_token",
+        "in": "cookie",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Optional browser refresh credential. On login an active family causes 409 AUTH_SESSION_EXISTS. On logout an absent/unknown/expired/revoked cookie still receives the same 200 cleanup response; a known consumed predecessor identifies its family for revocation."
+      }
+    },
+    "headers": {
+      "AuthCacheControl": {
+        "description": "Authentication responses must not be stored.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "no-store"
+          ]
+        }
+      },
+      "AuthPragma": {
+        "description": "Legacy cache prevention.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "no-cache"
+          ]
+        }
+      },
+      "AuthCorrelationId": {
+        "description": "Server-generated request correlation ID; also present in error JSON.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AuthRetryAfter": {
+        "description": "Whole seconds to wait before another authentication attempt.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "AuthSetCookie": {
+        "description": "May occur as multiple separate Set-Cookie header fields; do not combine them with commas. refresh_token and electromart_csrf_session use HttpOnly; SameSite=Strict; Path=/api/v1/auth; no Domain; Secure except in the explicit isolated loopback-only local profile. Cookie deletion uses the same attributes and Max-Age=0. CSRF session creation has no persistent Max-Age. Refresh Max-Age is the remaining whole seconds of the original seven-day family deadline.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "AuthError400": {
+        "description": "INVALID_REQUEST for malformed JSON, missing fields, duplicate refresh cookies or unknown fields; PASSWORD_POLICY for invalid new passwords.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError401": {
+        "description": "UNAUTHENTICATED for absent, invalid, expired or revoked credentials. Login and incorrect current passwords use generic INVALID_CREDENTIALS.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError403": {
+        "description": "CSRF_INVALID or ORIGIN_INVALID for the browser credential boundary. Refresh also returns PASSWORD_CHANGE_REQUIRED for restricted accounts.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError409": {
+        "description": "AUTH_SESSION_EXISTS: an active browser refresh family must be resumed or logged out before another password login.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError413": {
+        "description": "REQUEST_TOO_LARGE: authentication POST body exceeds 4096 bytes.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError415": {
+        "description": "UNSUPPORTED_MEDIA_TYPE: use application/json when supplying a request body.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError429": {
+        "description": "RATE_LIMITED: source, family, user, global or bounded password-work capacity exceeded; obey Retry-After.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/AuthRetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError503": {
+        "description": "AUTH_STORE_UNAVAILABLE: authorization storage or bounded CSRF session capacity unavailable; no signed-token-only fallback.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "AuthError500": {
+        "description": "INTERNAL_ERROR: safe unexpected-failure envelope.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
       }
     }
   }

@@ -61,7 +61,7 @@ ElectroMart/
   .gitignore
   README.md
 ```
-The initial backend foundation is implemented; see [development setup](DEVELOPMENT_SETUP.md). Business feature modules remain planned. Backend packages are feature-based, with controller, service, repository, entity and DTO components as needed. Angular uses core, shared and feature areas with lazy-loaded routes. Flyway migrations in backend resources are the authoritative schema history; database/ may hold operational scripts, not competing schema definitions.
+The backend foundation and [authentication backend](AUTHENTICATION.md) are implemented; see [development setup](DEVELOPMENT_SETUP.md). Business feature modules remain planned. Backend packages are feature-based, with controller, service, repository, entity and DTO components as needed. Angular uses core, shared and feature areas with lazy-loaded routes. Flyway migrations in backend resources are the authoritative schema history; database/ may hold operational scripts, not competing schema definitions.
 
 ## 5. Request and security flow
 Angular sends JSON requests to /api/v1. Spring Security validates identity and authorization before controllers invoke application services. Services validate business rules and coordinate repositories inside appropriate transactions. DTOs isolate persistence entities from API contracts. Central exception handling returns safe structured errors and correlation IDs.

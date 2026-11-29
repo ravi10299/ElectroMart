@@ -1,120 +1,222 @@
 package com.electromart.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
-
+import java.util.UUID;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.ObjectMapper;
+import com.electromart.auth.AuthFailure;
+import com.electromart.auth.AuthOperations;
+import com.electromart.auth.AuthPrincipal;
+import com.electromart.auth.AuthRateLimiter;
+import com.electromart.auth.JwtTokenService;
+import com.electromart.auth.SessionCredentials;
+import com.electromart.auth.web.AuthController;
+import com.electromart.auth.web.AuthExceptionHandler;
 
-@WebMvcTest(controllers = SecurityConfigTest.ProbeController.class,
+@WebMvcTest(controllers = {AuthController.class, SecurityConfigTest.ProbeController.class},
         excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
-@Import({SecurityConfig.class, SecurityConfigTest.ProbeController.class})
+@Import({SecurityConfig.class, AuthController.class, AuthExceptionHandler.class,
+        SecurityConfigTest.ProbeController.class, SecurityConfigTest.TestBeans.class})
+@ActiveProfiles("local")
+@TestPropertySource(properties = {"electromart.auth.allowed-origin=http://localhost:8080",
+        "electromart.auth.cookie-secure=false"})
 class SecurityConfigTest {
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
+    @MockitoBean AuthOperations operations;
+    @MockitoBean JwtTokenService tokens;
+    @MockitoBean AuthRateLimiter limits;
+    private AuthPrincipal principal;
+    private Jwt decoded;
 
-    @Autowired
-    private MockMvc mvc;
-
-    @Test
-    void healthGetIsPublicAndDoesNotCreateAnAuthenticationSession() throws Exception {
-        var result = mvc.perform(get("/actuator/health"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"))
-                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andReturn();
-
-        assertThat(result.getRequest().getSession(false)).isNull();
+    @BeforeEach void fixtures() {
+        reset(operations, tokens, limits);
+        principal = new AuthPrincipal(1, "test_admin", "Test Admin", 1, "ADMIN", List.of("users:read"),
+                false, 0, UUID.randomUUID().toString(), Instant.now().plusSeconds(604800));
+        decoded = Jwt.withTokenValue("test-access").header("alg", "RS256").claim("sub", "1").build();
+        when(tokens.decode("test-access")).thenReturn(decoded);
+        when(tokens.authenticate(decoded)).thenReturn(principal);
     }
 
-    @Test
-    void healthIsNotAPathOrMethodWildcard() throws Exception {
+    @Test void healthIsExactPublicRouteAndDoesNotCreateSession() throws Exception {
+        var result = mvc.perform(get("/actuator/health")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(header().string("Cache-Control", "no-store")).andReturn();
+        assertThat(result.getRequest().getSession(false)).isNull();
         mvc.perform(head("/actuator/health")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/health/liveness")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
     }
 
-    @Test
-    void businessRequestsReturnSafeJsonWithoutRedirectsOrSavedSessions() throws Exception {
-        var result = mvc.perform(get("/api/v1/products"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
-                .andExpect(jsonPath("$.correlationId").isString())
-                .andExpect(jsonPath("$.timestamp").isString())
-                .andExpect(jsonPath("$.errors").isEmpty())
-                .andExpect(jsonPath("$.exception").doesNotExist())
-                .andExpect(header().doesNotExist("Location"))
-                .andExpect(header().doesNotExist("WWW-Authenticate"))
-                .andReturn();
+    @Test void csrfBootstrapCreatesOnlyCsrfContext() throws Exception {
+        CsrfContext csrf = csrf();
+        assertThat(csrf.token()).isNotBlank();
+        assertThat(csrf.session().getAttribute("SPRING_SECURITY_CONTEXT")).isNull();
+        assertThat(csrf.session().getAttributeNames().asIterator()).toIterable().hasSize(1);
+        verifyNoInteractions(operations, tokens);
+    }
 
+    @Test void cookiePostRequiresBothExistingCsrfAndOriginBeforeCredentials() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").header("Origin", "http://localhost:8080")
+                        .contentType(MediaType.APPLICATION_JSON).content(loginBody()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        CsrfContext csrf = csrf();
+        mvc.perform(post("/api/v1/auth/login").session(csrf.session()).header("X-CSRF-Token", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON).content(loginBody()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ORIGIN_INVALID"));
+        verifyNoInteractions(operations, tokens);
+    }
+
+    @Test void malformedCsrfDoesNotReachCredentialService() throws Exception {
+        CsrfContext csrf = csrf();
+        mvc.perform(post("/api/v1/auth/login").session(csrf.session()).header("Origin", "http://localhost:8080")
+                        .header("X-CSRF-Token", "incorrect").contentType(MediaType.APPLICATION_JSON).content(loginBody()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        verifyNoInteractions(operations, tokens);
+    }
+
+    @Test void originMatchingRejectsSuffixesNullAndCrossSiteMetadata() throws Exception {
+        CsrfContext csrf = csrf();
+        for (String origin : List.of("http://localhost:8080.attacker.test", "null", "http://localhost:8081")) {
+            mvc.perform(post("/api/v1/auth/login").session(csrf.session()).header("Origin", origin)
+                            .header("X-CSRF-Token", csrf.token()).contentType(MediaType.APPLICATION_JSON).content(loginBody()))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ORIGIN_INVALID"));
+        }
+        mvc.perform(post("/api/v1/auth/login").session(csrf.session()).header("Origin", "http://localhost:8080")
+                        .header("Sec-Fetch-Site", "cross-site").header("X-CSRF-Token", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON).content(loginBody()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ORIGIN_INVALID"));
+        verifyNoInteractions(operations, tokens);
+    }
+
+    @Test void logoutAcceptsRefererFallbackAndIgnoresExpiredBearer() throws Exception {
+        CsrfContext csrf = csrf();
+        var result = mvc.perform(post("/api/v1/auth/logout").session(csrf.session())
+                        .header("Referer", "http://localhost:8080/screen").header("X-CSRF-Token", csrf.token())
+                        .header("Authorization", "Bearer expired-token"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(csrf.session().isInvalid()).isTrue();
+        assertThat(result.getResponse().getHeaders("Set-Cookie")).hasSize(2).allSatisfy(value ->
+                assertThat(value).contains("Max-Age=0", "HttpOnly", "SameSite=Strict", "Path=/api/v1/auth"));
+        verifyNoInteractions(tokens);
+    }
+
+    @Test void successfulLoginReturnsAccessOnlyAndInvalidatesCsrf() throws Exception {
+        CsrfContext csrf = csrf();
+        when(operations.login(eq("test_admin"), eq("fixture-passphrase-only"), any(), anyString()))
+                .thenReturn(new SessionCredentials(principal, "fixture-refresh"));
+        when(tokens.issue(principal)).thenReturn(new JwtTokenService.AccessToken("fixture-access", "Bearer", 900, Instant.now().plusSeconds(900)));
+        var result = mvc.perform(post("/api/v1/auth/login").session(csrf.session())
+                        .header("Origin", "http://localhost:8080").header("X-CSRF-Token", csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON).content(loginBody()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.data.refreshToken").doesNotExist()).andReturn();
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("fixture-refresh", "fixture-passphrase-only");
+        assertThat(result.getResponse().getHeaders("Set-Cookie")).anySatisfy(value -> assertThat(value)
+                .startsWith("refresh_token=").contains("HttpOnly", "SameSite=Strict", "Path=/api/v1/auth"));
+        assertThat(csrf.session().isInvalid()).isTrue();
+    }
+
+    @Test void refreshPreservesCsrfContext() throws Exception {
+        CsrfContext csrf = csrf();
+        when(operations.refresh(eq("fixture-refresh"), anyString())).thenReturn(new SessionCredentials(principal, "successor-refresh"));
+        when(tokens.issue(principal)).thenReturn(new JwtTokenService.AccessToken("successor-access", "Bearer", 900, Instant.now().plusSeconds(900)));
+        mvc.perform(post("/api/v1/auth/refresh").session(csrf.session())
+                        .cookie(new Cookie("refresh_token", "fixture-refresh")).header("Origin", "http://localhost:8080")
+                        .header("X-CSRF-Token", csrf.token()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.refreshToken").doesNotExist());
+        assertThat(csrf.session().isInvalid()).isFalse();
+    }
+
+    @Test void cookieAloneCannotAuthenticateBearerRoutesAndBusinessStaysClosedForAdmin() throws Exception {
+        mvc.perform(get("/api/v1/auth/me").cookie(new Cookie("refresh_token", "fixture-refresh")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Basic dXNlcjpwYXNz"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.username").value("test_admin"))
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+        mvc.perform(get("/api/v1/products").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test void logoutAllIsBearerOnlyAndClearsCookiesWithoutCsrf() throws Exception {
+        mvc.perform(post("/api/v1/auth/logout-all").cookie(new Cookie("refresh_token", "fixture-refresh")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/logout-all").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isOk()).andExpect(header().exists("Set-Cookie"));
+    }
+
+    @Test void unknownLoginFieldsAndOversizedBodyAreRejectedBeforeService() throws Exception {
+        CsrfContext csrf = csrf();
+        mvc.perform(post("/api/v1/auth/login").session(csrf.session()).header("Origin", "http://localhost:8080")
+                        .header("X-CSRF-Token", csrf.token()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"test_admin\",\"password\":\"fixture-passphrase-only\",\"role\":\"ADMIN\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        mvc.perform(post("/api/v1/auth/login").session(csrf.session()).header("Origin", "http://localhost:8080")
+                        .header("X-CSRF-Token", csrf.token()).contentType(MediaType.APPLICATION_JSON).content("a".repeat(4097)))
+                .andExpect(status().isPayloadTooLarge());
+        verifyNoInteractions(operations, tokens);
+    }
+
+    @Test void authorizationStoreFailureDoesNotFallBackToJwtOnly() throws Exception {
+        when(tokens.authenticate(decoded)).thenThrow(AuthFailure.unavailable());
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AUTH_STORE_UNAVAILABLE"))
+                .andExpect(jsonPath("$.exception").doesNotExist()).andExpect(jsonPath("$.errors").isEmpty());
+    }
+
+    @Test void invalidUnsafeRequestsDoNotAllocateSessions() throws Exception {
+        var result = mvc.perform(post("/api/v1/products")).andExpect(status().isForbidden()).andReturn();
         assertThat(result.getRequest().getSession(false)).isNull();
     }
 
-    @Test
-    void basicCredentialsAndAnInjectedAdminDoNotOpenBusinessEndpoints() throws Exception {
-        mvc.perform(get("/api/v1/products").with(httpBasic("user", "test-only")))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/products").with(user("test-admin").roles("ADMIN")))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    private CsrfContext csrf() throws Exception {
+        var result = mvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.headerName").value("X-CSRF-Token"))
+                .andExpect(header().string("Cache-Control", "no-store")).andReturn();
+        return new CsrfContext((MockHttpSession) result.getRequest().getSession(false),
+                mapper.readTree(result.getResponse().getContentAsString()).path("data").path("token").asText());
     }
-
-    @Test
-    void unsafeRequestsRemainCsrfProtectedAndCannotBypassDenyAllWithACsrfToken() throws Exception {
-        mvc.perform(post("/api/v1/products"))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        mvc.perform(post("/api/v1/products").with(csrf()))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/v1/products").with(csrf()).with(user("test-admin").roles("ADMIN")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void unimplementedLoginCannotCreateAWorkingSession() throws Exception {
-        mvc.perform(post("/api/v1/auth/login").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"test-user\",\"password\":\"test-only\"}"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().doesNotExist("Set-Cookie"));
-    }
-
-    /** Security-boundary fixture only; the real Actuator endpoint is covered by the MySQL integration test. */
-    @RestController
-    static class ProbeController {
-
-        @GetMapping("/actuator/health")
-        Map<String, String> health() {
-            return Map.of("status", "UP");
-        }
-
-        @GetMapping({"/api/v1/products", "/actuator/env", "/actuator/health/liveness"})
-        Map<String, String> protectedRead() {
-            return Map.of("unexpected", "This response must remain inaccessible.");
-        }
-
-        @PostMapping({"/api/v1/products", "/api/v1/auth/login"})
-        Map<String, String> protectedWrite() {
-            return Map.of("unexpected", "This response must remain inaccessible.");
-        }
+    private static String loginBody() { return "{\"username\":\"test_admin\",\"password\":\"fixture-passphrase-only\"}"; }
+    private record CsrfContext(MockHttpSession session, String token) { }
+    @TestConfiguration static class TestBeans { @Bean Clock clock() { return Clock.systemUTC(); } }
+    @RestController static class ProbeController {
+        @GetMapping("/actuator/health") Map<String, String> health() { return Map.of("status", "UP"); }
+        @GetMapping("/api/v1/products") Map<String, String> business() { return Map.of("unexpected", "must remain inaccessible"); }
     }
 }

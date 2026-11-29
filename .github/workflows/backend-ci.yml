@@ -2,14 +2,40 @@ name: Backend CI
 
 on:
   push:
-    paths: ['backend/**', '.github/workflows/backend-ci.yml']
+    paths: ['backend/**', 'database/**', '.github/workflows/backend-ci.yml']
   pull_request:
-    paths: ['backend/**', '.github/workflows/backend-ci.yml']
+    paths: ['backend/**', 'database/**', '.github/workflows/backend-ci.yml']
 
 permissions:
   contents: read
 
 jobs:
+  windows-key-and-scripts:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Parse the PowerShell launchers
+        shell: pwsh
+        run: |
+          Get-ChildItem backend/scripts -Filter *.ps1 | ForEach-Object {
+            $parseTokens = $null
+            $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$parseTokens, [ref]$parseErrors)
+            if ($parseErrors.Count -gt 0) { throw ($parseErrors.Message -join [Environment]::NewLine) }
+          }
+      - name: Verify signing-key generation on Windows
+        shell: pwsh
+        working-directory: backend
+        run: mvn -B --no-transfer-progress '-Dtest=SigningKeyToolTest' test
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -52,6 +78,26 @@ jobs:
           PREPARE runtime_grant FROM @test_grant_sql;
           EXECUTE runtime_grant;
           DEALLOCATE PREPARE runtime_grant;
+          SQL
+      - name: Apply migrations using the non-web maintenance command
+        working-directory: backend
+        env:
+          ELECTROMART_DB_URL: 'jdbc:mysql://127.0.0.1:3306/electromart_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true'
+          ELECTROMART_DB_USERNAME: electromart_ci
+          ELECTROMART_DB_PASSWORD: ci-app-fixture-only
+          ELECTROMART_FLYWAY_USERNAME: root
+          ELECTROMART_FLYWAY_PASSWORD: ci-root-fixture-only
+        run: mvn -B --no-transfer-progress -DskipTests -Dspring-boot.run.arguments=--electromart.maintenance=migrate spring-boot:run
+      - name: Grant only authentication writes to the test runtime account
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          MYSQL_PWD: ci-root-fixture-only
+        run: |
+          docker exec -i -e MYSQL_PWD="$MYSQL_PWD" "$MYSQL_CONTAINER" mysql --user=root <<'SQL'
+          GRANT UPDATE ON electromart_test.users TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.auth_sessions TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.refresh_tokens TO 'electromart_ci'@'%';
+          GRANT INSERT ON electromart_test.audit_logs TO 'electromart_ci'@'%';
           SQL
       - name: Build, security tests and MySQL integration tests
         working-directory: backend

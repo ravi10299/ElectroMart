@@ -1,171 +1,161 @@
-# ElectroMart local backend setup
+# ElectroMart local development setup
 
-This guide starts the backend foundation on the existing Windows development machine. It uses the previously verified Java 21.0.13.1, Maven 3.9.10 and MySQL Community Server 8.0.40 installation. MySQL service `MySQL80` was already running; reinstalling these tools is not part of this step.
+This guide targets the verified Windows installation: Java 21, Maven 3.9.10 and MySQL Community Server 8.0.40 (service `MySQL80`). The backend now includes first-Admin provisioning and seven authentication endpoints. Angular and business modules remain pending.
 
-## 1. What this milestone provides
+## 1. Upgrade an already-running foundation
 
-The Maven application is `com.electromart:electromart:0.1.0-SNAPSHOT`, with base package `com.electromart`. It contains Spring MVC, JPA, validation, Spring Security, Actuator and Flyway integration. The development server binds to **127.0.0.1:8080**. Its only public route is **GET `/actuator/health`**, returning minimal status without database credentials or component details.
+These steps apply when `http://localhost:8080/actuator/health` already returned `UP` and V1/V2 tables exist. Stop the old backend with Ctrl+C in its server PowerShell window.
 
-Flyway creates the identity/session persistence foundation and seeds role/permission definitions. Login, JWT issuance, refresh rotation, Admin provisioning, Angular and shop business APIs are subsequent implementation work. There is no usable default application account or login screen. Other HTTP routes are deliberately denied, including requests supplying Basic credentials. The [security design](SECURITY_DESIGN.md) and [RBAC matrix](RBAC_MATRIX.md) describe the eventual implementation; their complete acceptance checklist remains separate from this scaffold.
-
-This configuration is for local development. Keep the loopback binding while authentication and trusted LAN HTTPS are being implemented.
-
-## 2. Version choices
-
-| Component | Selected value |
-|---|---|
-| Java compilation target | 21 |
-| Spring Boot | 4.2.0 |
-| Maven available on Windows | 3.9.10 |
-| Existing MySQL server | 8.0.40 |
-| Connector/J | 9.7.0, explicitly selected with `mysql.version` |
-| Flyway and Spring dependencies | Managed by the Spring Boot parent |
-| Development database | `electromart_db` |
-
-Spring Boot 4.2.0 supports Java 21 and Maven 3.9.10. Its default Connector/J version is newer than the driver selected here. Oracle's specific Connector/J 26.10.0 release notes require MySQL 8.4 or later; the 9.7.0 release notes explicitly support MySQL 8.0 and later. The override preserves compatibility with the existing server. Redgate lists MySQL 8.0 as a verified Flyway database. These choices should be revisited together when upgrading the database; do not independently replace managed dependency versions. Primary references are linked at the end.
-
-## 3. Pull the project
-
-Open **PowerShell** in the repository root:
+From PowerShell, run each command separately:
 
 ```powershell
 Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart'
-```
-
-```powershell
 git pull --ff-only origin main
-```
-
-```powershell
 git status
 ```
 
-If Git reports local changes or a failed fast-forward, preserve that work and resolve the reported issue before continuing. Do not reset or delete the checkout to force the pull.
+Preserve local changes if Git reports a conflict or refuses a fast-forward. Do not reset the checkout to force this upgrade.
 
-## 4. Prepare the local database and two accounts
-
-Stay in the repository root. In **PowerShell**, open the MySQL client:
+Open MySQL from that repository root:
 
 ```powershell
 mysql -u root -p
 ```
 
-Enter the existing MySQL root password at its prompt. Then run the following **inside the MySQL client**, where the prompt is `mysql>`:
+Enter the existing MySQL root password at its masked prompt. Inside `mysql>`:
 
 ```sql
-source database/setup-local.sql;
-```
-
-The relative path assumes that MySQL was launched from the repository root. The script creates `electromart_db` if absent and creates these host-local accounts if absent:
-
-| Account | Purpose and initial grants |
-|---|---|
-| `electromart_app` | Application connection; SELECT on `electromart_db` for the current read-only foundation |
-| `electromart_migrator` | Flyway connection; scoped SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX and REFERENCES on `electromart_db` |
-
-For newly created accounts, MySQL prints generated passwords in the local console. Save each password privately and identify which account it belongs to. Do not paste those values into chat, screenshots, Git, configuration examples or terminal commands. The application does not use the root account.
-
-The script does not drop a database or reset existing account passwords. If an account already exists, use its existing password; an `IF NOT EXISTS` notice does not mean a new password was generated. Existing grants may be broader than the script's initial grants and need separate inspection rather than a blind reset. If the database already contains unrelated tables, stop and inspect it before starting Flyway; this project must not adopt unrelated data through automatic baselining.
-
-Exit the **MySQL client**:
-
-```sql
+source database/enable-auth-local.sql;
 exit
 ```
 
-## 5. Build and run
+This adds only the required table-level authentication writes to `electromart_app`. It does not reset either database account password. It requires the existing V1/V2 tables; for a new database use section 2 instead.
 
-Back in **PowerShell**:
+Back in PowerShell:
 
 ```powershell
 Set-Location backend
-```
-
-```powershell
 mvn clean verify
+.\scripts\bootstrap-admin.ps1
 ```
 
-The normal build runs the web/security tests without requiring a database connection. The first run needs internet access to download Maven dependencies. A successful build ends with `BUILD SUCCESS`; inspect any failure before starting the application. Creating a test file does not itself establish that its test passed.
+The bootstrap launcher asks for the **existing database account passwords**, then a **new application Admin username/password**, display name and shop details. These are different credentials:
 
-Start the backend with the provided masked password prompts:
+| Prompt | Credential |
+|---|---|
+| Existing MySQL password for electromart_app | Password generated/set for this database account |
+| Existing MySQL password for electromart_migrator | Password generated/set for this migration account |
+| Choose the first ElectroMart Admin username/password | New credentials used to log into the application |
+
+Choose an uncommon passphrase with at least 12 Unicode characters and no more than 72 UTF-8 bytes. Passwords are not trimmed, normalized or silently truncated. Usernames are 3–100 ASCII characters, start with a letter/digit, allow letters/digits/dot/underscore/hyphen, and are stored lowercase. Bootstrap uses a locked ADMIN role row and closes permanently once an Admin exists, including an inactive Admin. Re-running it is not a password-reset procedure.
+
+Start the updated backend:
 
 ```powershell
 .\scripts\start-local.ps1
 ```
 
-Supply the separate `electromart_app` and `electromart_migrator` passwords when requested. The script supplies credentials through process environment variables, runs `mvn spring-boot:run`, and restores the previous environment values when it exits. Keep this window open while the server runs. Stop it with **Ctrl+C**.
+The launcher creates an RSA3072 key pair in `%LOCALAPPDATA%\ElectroMart\secrets` if absent, protects its directory/files, and preserves an existing complete pair. Private keys stay outside Git. An incomplete pair fails instead of silently replacing a key. It then asks for the two saved database passwords and starts the explicit loopback-only `local` profile.
 
-At first startup, Flyway runs the versioned SQL in `backend/src/main/resources/db/migration`. V1 creates nine tables: `users`, `shops`, `roles`, `permissions`, `user_roles`, `role_permissions`, `auth_sessions`, `refresh_tokens` and `audit_logs`. V2 seeds role/permission definitions without user passwords or shop records. Flyway also maintains its own `flyway_schema_history` table. This is the identity foundation, not the entire business schema.
-
-Subsequent starts validate applied migrations and run only new versions. Hibernate uses `ddl-auto=validate`; it does not generate or update the production schema. Never edit an applied migration or use `clean`, automatic baseline or manual history deletion to silence a migration error.
-
-### If PowerShell blocks the script
-
-Keep the machine's execution policy unchanged. If organizational policy permits interactive commands, the following block supplies the same credentials with masked prompts, without executing a `.ps1` file. Run it from `backend`. If policy also prohibits this workflow, use the organization's approved launch method.
-
-```powershell
-$names = @('ELECTROMART_DB_USERNAME', 'ELECTROMART_DB_PASSWORD',
-           'ELECTROMART_FLYWAY_USERNAME', 'ELECTROMART_FLYWAY_PASSWORD')
-$previous = @{}
-foreach ($name in $names) {
-    $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
-}
-$appCredential = Get-Credential -UserName 'electromart_app' -Message 'Local application database account'
-$migrationCredential = Get-Credential -UserName 'electromart_migrator' -Message 'Local Flyway database account'
-if ($null -eq $appCredential -or $null -eq $migrationCredential) {
-    throw 'Both database credentials are required.'
-}
-try {
-    $env:ELECTROMART_DB_USERNAME = $appCredential.UserName
-    $env:ELECTROMART_DB_PASSWORD = $appCredential.GetNetworkCredential().Password
-    $env:ELECTROMART_FLYWAY_USERNAME = $migrationCredential.UserName
-    $env:ELECTROMART_FLYWAY_PASSWORD = $migrationCredential.GetNetworkCredential().Password
-    mvn spring-boot:run
-} finally {
-    foreach ($name in $names) {
-        [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
-    }
-    Remove-Variable appCredential, migrationCredential, previous -ErrorAction SilentlyContinue
-}
-```
-
-## 6. Check the running backend
-
-Open a **second PowerShell window** and run:
+Keep this PowerShell window open. In a second PowerShell window:
 
 ```powershell
 Invoke-RestMethod -Uri 'http://localhost:8080/actuator/health'
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart\backend'
+.\scripts\test-auth-local.ps1
 ```
 
-The expected successful result is `status: UP`, corresponding to JSON `{"status":"UP"}`. This checks the running application and its configured health contributors. It does not prove that authentication or sales modules exist. Requests to business routes currently receive `401`/`403`; there is no default username/password that opens them.
+The smoke script asks for the **application Admin** username/password and checks login → me → refresh → logout → rejection of the old access token. It prints PASS results without printing credentials, cookies or tokens. It cleans up its session on normal completion and attempts cleanup on failure. It does not log out other devices.
 
-## 7. Configuration and troubleshooting
+## 2. First setup on an empty development database
 
-| Variable | Meaning |
-|---|---|
-| `ELECTROMART_DB_USERNAME` / `ELECTROMART_DB_PASSWORD` | Runtime database credentials; required |
-| `ELECTROMART_FLYWAY_USERNAME` / `ELECTROMART_FLYWAY_PASSWORD` | Separate migration credentials; required |
-| `ELECTROMART_DB_URL` | Optional JDBC URL; default points to `127.0.0.1:3306/electromart_db` with UTC connection settings |
+From the repository root, open `mysql -u root -p`, then run:
 
-Spring does not automatically load a standalone `.env` file in this project. Use the launch script or explicitly supplied environment configuration. Do not place passwords in the JDBC URL.
+```sql
+source database/setup-local.sql;
+exit
+```
 
-An access-denied error usually identifies a credential/account-host mismatch; verify the correct account locally without sharing its password. Connection refused means the configured MySQL listener is unavailable. An occupied port 8080 requires stopping your earlier application instance or deliberately selecting another local port. A Flyway checksum or non-empty-schema error requires inspecting migration history and schema ownership, not disabling validation. Share only redacted error text when requesting help.
+The setup creates `electromart_db` and local `electromart_app` / `electromart_migrator` accounts if absent. MySQL prints a generated password for each newly created account. Save these privately against their account names. Do not share the generated result tables in chat, screenshots or Git. Existing accounts retain their passwords and existing grants; repeated setup is not a reset.
 
-## 8. Optional MySQL integration tests
-
-The separate integration profile requires a **disposable database named `electromart_test`** and separate test accounts. It must never point to `electromart_db` or live shop data. Set `ELECTROMART_TEST_DB_URL`, `ELECTROMART_TEST_DB_USERNAME`, `ELECTROMART_TEST_DB_PASSWORD`, `ELECTROMART_TEST_FLYWAY_USERNAME` and `ELECTROMART_TEST_FLYWAY_PASSWORD` through a controlled test environment, then run from `backend`:
+From `backend`, apply migrations through the non-web command:
 
 ```powershell
-mvn -Pmysql-it verify
+.\scripts\start-local.ps1 -Mode migrate
 ```
 
-The profile exercises actual MySQL migrations/constraints and application startup. CI uses an isolated MySQL 8.0.40 service. Docker is not required for the ordinary local build or for running against the existing Windows MySQL service. Inspect the actual test report/CI result for evidence; the presence of the workflow is not a successful run.
+This prompts for both database credentials, runs Flyway without starting HTTP, and exits. Return to the repository root, open MySQL, run `source database/enable-auth-local.sql;`, and exit. Then follow the build/bootstrap/start/smoke commands in section 1.
 
-## Primary version references
+V1 creates nine identity/session/audit tables and V2 seeds three roles with 51 permissions. Flyway also creates its history table. Migrations contain no user password or shop seed; the local bootstrap command creates the first Admin and trusted shop together. No applied migration was changed for this milestone.
 
-- [Spring Boot 4.2.0 release](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/)
+## 3. Password and startup troubleshooting
+
+Entering a value at the launcher's prompt does not change a MySQL password. MySQL `root`, `electromart_app`, `electromart_migrator` and the application Admin are separate identities.
+
+If the two generated database account passwords were lost, log into the local MySQL client as root and deliberately reset those two accounts:
+
+```sql
+ALTER USER 'electromart_app'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+ALTER USER 'electromart_migrator'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+```
+
+Save the newly generated values privately, exit MySQL and restart the launcher with the corresponding values. These commands are for database credential recovery, not application password recovery.
+
+| Result | What to check |
+|---|---|
+| MySQL 1045 / Access denied | The named database account's password and host; do not substitute the root password |
+| Auth 503 immediately after login attempt | Required runtime table grants, database availability and single-shop setup; inspect only sanitized errors |
+| ADMIN_ALREADY_EXISTS | Bootstrap already completed; use the existing Admin account |
+| PASSWORD_POLICY | Passphrase bounds or local common-password denylist |
+| CSRF_INVALID | Bootstrap a fresh CSRF context before login/refresh/logout; login invalidates the previous context |
+| ORIGIN_INVALID | Exact configured scheme/host/port; the smoke script uses localhost:8080 |
+| 409 AUTH_SESSION_EXISTS | Resume the current cookie session or perform CSRF-protected logout before switching accounts |
+| 429 RATE_LIMITED | Honor Retry-After; repeated login attempts can also lock the account for 15 minutes |
+| 401 after logout/password change | Expected: obtain a new password login |
+| Flyway checksum/non-empty schema | Inspect ownership/history; never disable validation, edit applied files or delete history to silence it |
+| Port8080 occupied | Stop the previous backend instance before starting another |
+
+If Windows policy blocks a script, use an approved execution method for that machine. Do not change a managed policy to bypass it. Share the error without passwords, tokens, private keys or credential result tables.
+
+## 4. Configuration and transport
+
+| Setting | Purpose |
+|---|---|
+| ELECTROMART_DB_URL | Optional JDBC URL; defaults to loopback electromart_db with UTC connection/session settings |
+| ELECTROMART_DB_USERNAME / ELECTROMART_DB_PASSWORD | Runtime database account |
+| ELECTROMART_FLYWAY_USERNAME / ELECTROMART_FLYWAY_PASSWORD | Separate migration/maintenance account |
+| ELECTROMART_JWT_PRIVATE_KEY / ELECTROMART_JWT_PUBLIC_KEY | External PKCS8 private / SPKI public PEM paths |
+| ELECTROMART_JWT_VERIFICATION_KEYS | Optional comma-separated paths to trusted previous public keys during a bounded rotation overlap |
+| ELECTROMART_AUTH_ISSUER | Exact JWT issuer, separate per environment |
+| ELECTROMART_ALLOWED_ORIGIN | Exact trusted browser origin |
+| SPRING_PROFILES_ACTIVE=local | Explicit loopback HTTP development mode; launcher supplies it |
+
+The launcher saves/restores its process environment and working directory in `finally`. It does not save passwords in configuration files or persistent environment variables. Spring does not automatically load a standalone `.env` file.
+
+The local profile binds to `127.0.0.1` and permits non-Secure cookies solely for loopback development. Outside this profile, missing keys/issuer/origin or non-HTTPS origin configuration fails startup. Browser cross-origin CORS is not enabled. Use the same origin or an Angular `/api` development proxy; listing an allowed Origin does not add browser CORS permissions.
+
+Production/LAN use still requires trusted HTTPS, separate migration execution and credentials, operational monitoring, token cleanup, backups/restores and the remaining acceptance gates. This milestone is not a live-shop deployment approval.
+
+## 5. Verification
+
+`mvn clean verify` runs password, JWT, HTTP boundary and signing-key tests without MySQL. Mockito instrumentation is supplied at test JVM startup, which avoids relying on dynamic self-attachment on modern Java runtimes.
+
+The optional `mvn -Pmysql-it verify` also runs the foundation and authentication integration tests. It requires an explicitly disposable **electromart_test** database, migrated tables, equivalent narrow runtime grants, and all five settings:
+
+- ELECTROMART_TEST_DB_URL
+- ELECTROMART_TEST_DB_USERNAME
+- ELECTROMART_TEST_DB_PASSWORD
+- ELECTROMART_TEST_FLYWAY_USERNAME
+- ELECTROMART_TEST_FLYWAY_PASSWORD
+
+The URL guard runs before datasource initialization and refuses the development database. CI provisions MySQL8.0.40, applies migrations via the non-web command, grants only authentication writes and runs these tests. A separate Windows job checks signing-key generation/permissions and parses the PowerShell scripts. Inspect the actual [Backend CI runs](https://github.com/ravi10299/ElectroMart/actions) for results.
+
+## 6. Version choices and references
+
+Java21 / Spring Boot4.2.0 / Maven3.9.10 / existing MySQL8.0.40. Connector/J9.7.0 is explicitly selected because its release notes support MySQL8.0+, while Boot's managed Connector/J26.10.0 requires MySQL8.4+. Flyway and remaining dependencies follow the Boot parent.
+
 - [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html)
-- [Spring Boot dependency management](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html)
-- [Connector/J 9.7.0: MySQL 8.0 and later](https://dev.mysql.com/doc/relnotes/connector-j/en/news-9-7-0.html)
-- [Connector/J 26.10.0: MySQL 8.4 and later](https://dev.mysql.com/doc/relnotes/connector-j/en/news-26-10-0.html)
-- [Flyway MySQL support and module](https://documentation.red-gate.com/flyway/reference/database-driver-reference/mysql)
+- [Connector/J9.7.0 release notes](https://dev.mysql.com/doc/relnotes/connector-j/en/news-9-7-0.html)
+- [Connector/J26.10.0 release notes](https://dev.mysql.com/doc/relnotes/connector-j/en/news-26-10-0.html)
+- [MySQL ALTER USER](https://dev.mysql.com/doc/refman/8.0/en/alter-user.html)
+- [Implemented authentication](AUTHENTICATION.md)

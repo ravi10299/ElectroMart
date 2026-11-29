@@ -21,6 +21,8 @@
         <java.version>21</java.version>
         <!-- Connector/J 26.10 requires MySQL 8.4+. Match the existing MySQL 8.0.40 installation. -->
         <mysql.version>9.7.0</mysql.version>
+        <!-- Mockito instrumentation starts with the test JVM; no dynamic self-attachment. -->
+        <test.agent.argLine>-javaagent:"${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar"</test.agent.argLine>
     </properties>
 
     <dependencies>
@@ -35,6 +37,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -79,6 +85,13 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>${test.agent.argLine}</argLine>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
@@ -95,6 +108,7 @@
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <configuration>
                             <failIfNoTests>true</failIfNoTests>
+                            <argLine>${test.agent.argLine}</argLine>
                         </configuration>
                         <executions>
                             <execution>

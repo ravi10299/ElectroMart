@@ -1,6 +1,21 @@
 # ElectroMart Security Implementation and Verification Checklist
 
-**Status: full security acceptance pending.** The [backend foundation](DEVELOPMENT_SETUP.md) has identity migrations, permission seeds and foundation checks; it does not complete the authentication, authorization and operational controls below. This checklist accompanies [SECURITY_DESIGN.md](SECURITY_DESIGN.md) and [RBAC_MATRIX.md](RBAC_MATRIX.md). The existing [API design](API_DESIGN.md), [OpenAPI draft](openapi.yaml), and [database design](DATABASE_DESIGN.md) still require the listed reconciliation before the full implementation is accepted.
+**Status: authentication backend implemented; full release acceptance pending.** [Implemented authentication](AUTHENTICATION.md) covers local first-Admin provisioning, password/CSRF/JWT handling, refresh rotation, current-session authorization and revocation. The [API contract](openapi.yaml) now reconciles the seven auth routes. Business authorization, Angular and operational controls below remain incomplete; this backend milestone does not accept the full release gates.
+
+## Backend milestone evidence
+
+Inspect the matching commit's [Backend CI run](https://github.com/ravi10299/ElectroMart/actions) together with these tests. Full-control checkboxes below may include additional frontend, recovery or deployment requirements and remain separate from this implementation evidence.
+
+| Evidence | Coverage |
+|---|---|
+| `PasswordServiceTest` | BCrypt12, salts, exact Unicode/UTF-8 bounds, no normalization/truncation, common-password screen, ASCII usernames |
+| `JwtTokenServiceTest` | Required claims, type/algorithm/key allowlist, expiry/skew, configured transport and key validity |
+| `SecurityConfigTest` | CSRF/origin boundary, cookie-only rejection, no session authentication, safe errors, request bounds and closed business routes |
+| `SigningKeyToolTest` | Real RSA signing, key preservation, incomplete pairs, POSIX/Windows owner permissions and symlink handling |
+| `DatabaseBootstrapIT` | MySQL migrations, permission seeds, relationships/expiry constraints and prohibited audit deletion |
+| `AuthFlowIT` | Real HTTP/MySQL login, durable lockout, refresh concurrency/reuse, immediate revocation, password-change restriction and concurrent first Admin |
+
+Expired-token cleanup, frontend coordination, live TLS/proxy/secret provisioning, password-cost/traffic benchmarking and recovery exercises are still pending. The denylist is a finite vendored common-password screen; its documented update procedure is not an automated breach-monitoring service.
 
 Every box is intentionally unchecked. An approved design, a successful Markdown review, or the presence of a test file is not evidence that a control works. Replace `Pending` with a commit/test-run reference, a redacted configuration inspection, or a dated operational result before checking an item. Never attach real passwords, tokens, private keys, or unmasked customer data as evidence.
 

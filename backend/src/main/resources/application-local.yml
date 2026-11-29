@@ -1,0 +1,8 @@
+# Explicit loopback-only development profile; use dummy data until LAN HTTPS is configured.
+server:
+  address: 127.0.0.1
+electromart:
+  auth:
+    issuer: ${ELECTROMART_AUTH_ISSUER:urn:electromart:local}
+    allowed-origin: ${ELECTROMART_ALLOWED_ORIGIN:http://localhost:8080}
+    cookie-secure: false

@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Real-MySQL checks, explicitly enabled with mvn -Pmysql-it verify. */
+@org.springframework.test.context.ActiveProfiles("local")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class DatabaseBootstrapIT {
 
@@ -36,32 +37,7 @@ class DatabaseBootstrapIT {
 
     @DynamicPropertySource
     static void configureDisposableDatabase(DynamicPropertyRegistry registry) {
-        String url = required("ELECTROMART_TEST_DB_URL");
-        URI parsed = URI.create(url.startsWith("jdbc:") ? url.substring(5) : url);
-        if (!url.startsWith("jdbc:mysql://") || !"/electromart_test".equals(parsed.getPath())
-                || parsed.getUserInfo() != null) {
-            throw new IllegalArgumentException(
-                    "Integration tests require a disposable MySQL database named electromart_test.");
-        }
-        // Validate before Spring creates a DataSource or runs any migrations.
-        String appUser = required("ELECTROMART_TEST_DB_USERNAME");
-        String appPassword = required("ELECTROMART_TEST_DB_PASSWORD");
-        String migrationUser = required("ELECTROMART_TEST_FLYWAY_USERNAME");
-        String migrationPassword = required("ELECTROMART_TEST_FLYWAY_PASSWORD");
-        registry.add("spring.datasource.url", () -> url);
-        registry.add("spring.datasource.username", () -> appUser);
-        registry.add("spring.datasource.password", () -> appPassword);
-        registry.add("spring.flyway.url", () -> url);
-        registry.add("spring.flyway.user", () -> migrationUser);
-        registry.add("spring.flyway.password", () -> migrationPassword);
-    }
-
-    private static String required(String key) {
-        String value = System.getenv(key);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException("Missing integration-test environment variable: " + key);
-        }
-        return value;
+        AuthTestSupport.configure(registry);
     }
 
     @Test

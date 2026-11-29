@@ -1,6 +1,9 @@
 spring:
   application:
     name: electromart
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   datasource:
     url: "${ELECTROMART_DB_URL:jdbc:mysql://127.0.0.1:3306/electromart_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}"
     username: "${ELECTROMART_DB_USERNAME}"
@@ -28,9 +31,19 @@ spring:
           time_zone: UTC
 
 server:
-  # This scaffold is local development only. Authentication and LAN TLS are not implemented yet.
   address: 127.0.0.1
   port: 8080
+  forward-headers-strategy: none
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: electromart_csrf_session
+        path: /api/v1/auth
+        http-only: true
+        secure: ${electromart.auth.cookie-secure}
+        same-site: strict
   error:
     include-exception: false
     include-message: never
@@ -48,3 +61,13 @@ management:
         enabled: false
       show-details: never
       show-components: never
+
+electromart:
+  auth:
+    private-key: ${ELECTROMART_JWT_PRIVATE_KEY:}
+    public-key: ${ELECTROMART_JWT_PUBLIC_KEY:}
+    issuer: ${ELECTROMART_AUTH_ISSUER:}
+    audience: electromart-api
+    allowed-origin: ${ELECTROMART_ALLOWED_ORIGIN:}
+    cookie-secure: true
+    verification-keys: ${ELECTROMART_JWT_VERIFICATION_KEYS:}

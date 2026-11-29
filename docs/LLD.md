@@ -27,7 +27,7 @@ Controllers validate request DTOs and delegate to services; services enforce aut
 | Settings | SettingsController, SettingsService | read, update authorized settings |
 | Audit | AuditService, AuditRepository, AuditController | append, search authorized events |
 
-Class names and signatures are design proposals, not implemented code.
+The business class names and signatures below are design proposals. Concrete implemented authentication classes and their request flow are documented in [AUTHENTICATION.md](AUTHENTICATION.md).
 
 ## 4. Common contracts
 Use BIGINT identifiers, BigDecimal for money and quantities, snake_case database names, camelCase Java fields and PascalCase classes. Database electromart_db. Store instants in UTC; display Asia/Kolkata and derive business dates in shop timezone. API prefix /api/v1. Use Bean Validation, global exception handling, structured error responses with code, message, field errors and correlation ID. Use pagination with bounded page sizes. Return 400 for invalid input, 401 for missing/invalid authentication, 403 for forbidden access, 404 for missing resources and 409 for conflicts. Final endpoint contracts belong in API_DESIGN.md.

@@ -16,7 +16,7 @@ mvn clean verify
 .\scripts\start-local.ps1
 ```
 
-The first command runs the normal build and web/security tests without requiring MySQL. The second prompts for the two database passwords, supplies temporary environment configuration and starts the backend. Stop it with Ctrl+C.
+The first command runs the normal build and password/JWT/web/key tests without requiring MySQL. Before the first authenticated startup, follow the setup guide to grant narrow runtime authentication writes and run `.\scripts\bootstrap-admin.ps1`. The start launcher prompts for the two existing database passwords, provisions/preserves an external signing key, supplies temporary loopback-development configuration and starts the backend. Stop it with Ctrl+C.
 
 From another PowerShell window:
 
@@ -24,10 +24,10 @@ From another PowerShell window:
 Invoke-RestMethod -Uri 'http://localhost:8080/actuator/health'
 ```
 
-Successful local startup returns `status: UP`. The server binds to `127.0.0.1:8080`, and only GET `/actuator/health` is public. Other routes remain denied; no default account, password, login API or JWT implementation is supplied by this foundation.
+Successful local startup returns `status: UP`. The server binds to `127.0.0.1:8080`. Seven auth routes implement CSRF bootstrap, login, refresh, logout, me, logout-all and password change. Run `.\scripts\test-auth-local.ps1` in the second window to verify the complete login/refresh/logout cycle without printing tokens. All unimplemented business routes remain denied, including for Admin. There is no default application password.
 
 ## Database and implementation boundaries
 
 Versioned migrations in `src/main/resources/db/migration` are authoritative. They create the identity/session tables and role/permission seed data without inserting staff passwords or shop data. Hibernate validates the schema. Keep existing applied migrations immutable and add new versions for subsequent changes.
 
-The optional `mysql-it` Maven profile requires a disposable `electromart_test` database and explicit test credentials; see the setup guide. Authentication, business modules, Angular and production/LAN deployment remain subsequent work. Security behavior is specified in [SECURITY_DESIGN.md](../docs/SECURITY_DESIGN.md), [RBAC_MATRIX.md](../docs/RBAC_MATRIX.md) and [SECURITY_CHECKLIST.md](../docs/SECURITY_CHECKLIST.md).
+The optional `mysql-it` Maven profile requires a disposable `electromart_test` database and explicit test credentials; see the setup guide. Business modules, Angular and production/LAN deployment remain subsequent work. Actual authentication is explained in [AUTHENTICATION.md](../docs/AUTHENTICATION.md); the broader target remains in [SECURITY_DESIGN.md](../docs/SECURITY_DESIGN.md), [RBAC_MATRIX.md](../docs/RBAC_MATRIX.md) and [SECURITY_CHECKLIST.md](../docs/SECURITY_CHECKLIST.md).
