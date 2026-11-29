@@ -21,8 +21,6 @@ jobs:
           MYSQL_ROOT_PASSWORD: ci-root-fixture-only
           MYSQL_ROOT_HOST: '%'
           MYSQL_DATABASE: electromart_test
-          MYSQL_USER: electromart_ci
-          MYSQL_PASSWORD: ci-app-fixture-only
         ports:
           - 3306:3306
         options: >-
@@ -40,13 +38,13 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Restrict the disposable runtime account
+      - name: Create the disposable read-only runtime account
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
           MYSQL_PWD: ci-root-fixture-only
         run: |
           docker exec -i -e MYSQL_PWD="$MYSQL_PWD" "$MYSQL_CONTAINER" mysql --user=root <<'SQL'
-          REVOKE ALL PRIVILEGES ON electromart_test.* FROM 'electromart_ci'@'%';
+          CREATE USER 'electromart_ci'@'%' IDENTIFIED BY 'ci-app-fixture-only';
           GRANT SELECT ON electromart_test.* TO 'electromart_ci'@'%';
           SQL
       - name: Build, security tests and MySQL integration tests
