@@ -1,16 +1,20 @@
 # ElectroMart ER Diagram
-Logical relationships for the 41-table baseline. See [database dictionary](DATABASE_DESIGN.md). Each child FK references parent id; nullable links have optional parent. Unique constraints may further restrict cardinality. Audit metadata links omitted for readability.
+The identity section reflects the initial Flyway migration; remaining sections describe the earlier 41-table logical business baseline. The security extension adds `auth_sessions`. See [database dictionary](DATABASE_DESIGN.md) and [local setup](DEVELOPMENT_SETUP.md). Most child FKs reference parent id; token/session links also use composite keys as stated below. Nullable links have an optional parent. Audit metadata links are omitted for readability.
 
 ## Identity
 ```mermaid
 erDiagram
-users ||--o{ user_roles : user_id
+users ||--o| user_roles : user_id
 roles ||--o{ user_roles : role_id
 roles ||--o{ role_permissions : role_id
 permissions ||--o{ role_permissions : permission_id
-users ||--o{ refresh_tokens : user_id
-refresh_tokens o|--o{ refresh_tokens : replaced_by_id
+users ||--o{ auth_sessions : user_id
+shops ||--o{ auth_sessions : shop_id
+auth_sessions ||--o{ refresh_tokens : family_and_user
+refresh_tokens o|--o{ refresh_tokens : same_family_successor
 ```
+
+The initial schema permits at most one role assignment per user. A token's `(family_id,user_id)` references the corresponding session candidate key; `(replaced_by_id,family_id,user_id)` references a same-user/same-family successor. Rotation locking, exactly one live successor and prevention of cycles remain application responsibilities. Audit session UUIDs are historical references without a foreign key to expiring sessions.
 
 ## Catalog
 ```mermaid

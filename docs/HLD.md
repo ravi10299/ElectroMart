@@ -56,17 +56,17 @@ ElectroMart/
     LLD.md
     DATABASE_DESIGN.md
     API_DESIGN.md
-    SECURITY.md
+    SECURITY_DESIGN.md
   docker-compose.yml
   .gitignore
   README.md
 ```
-Only existing documentation is implemented at this stage. Backend packages are feature-based, with controller, service, repository, entity and DTO components as needed. Angular uses core, shared and feature areas with lazy-loaded routes. Flyway migrations in backend resources are the authoritative schema history; database/ may hold operational scripts, not competing schema definitions.
+The initial backend foundation is implemented; see [development setup](DEVELOPMENT_SETUP.md). Business feature modules remain planned. Backend packages are feature-based, with controller, service, repository, entity and DTO components as needed. Angular uses core, shared and feature areas with lazy-loaded routes. Flyway migrations in backend resources are the authoritative schema history; database/ may hold operational scripts, not competing schema definitions.
 
 ## 5. Request and security flow
 Angular sends JSON requests to /api/v1. Spring Security validates identity and authorization before controllers invoke application services. Services validate business rules and coordinate repositories inside appropriate transactions. DTOs isolate persistence entities from API contracts. Central exception handling returns safe structured errors and correlation IDs.
 
-Login verifies an adaptive password hash (BCrypt proposed). Use short-lived JWT access tokens, rotating refresh credentials in secure HttpOnly cookies, server-side refresh session tracking and revocation. Keep access tokens in memory, not persistent browser storage. Protect cookie endpoints against CSRF; use HTTPS, restrictive CORS, rate limits and least privilege. Enforce ADMIN, MANAGER and CASHIER permissions server-side. Exact token lifetimes, claims and permission matrix belong in SECURITY.md.
+Login verifies an adaptive password hash (BCrypt proposed). Use short-lived JWT access tokens, rotating refresh credentials in secure HttpOnly cookies, server-side refresh session tracking and revocation. Keep access tokens in memory, not persistent browser storage. Protect cookie endpoints against CSRF; use HTTPS, restrictive CORS, rate limits and least privilege. Enforce ADMIN, MANAGER and CASHIER permissions server-side. Exact token lifetimes, claims and permission matrix belong in SECURITY_DESIGN.md.
 
 ## 6. Transaction and data architecture
 MySQL is the authoritative operational store. Use foreign keys, unique constraints, decimal monetary/quantity values, migrations and indexed queries. Posted documents retain historical prices and taxes. Stock movements and payment allocations are traceable. Sale, purchase and return posting coordinate invoice, inventory, payment and audit changes in one database transaction where applicable. Use concurrency controls and idempotency keys to prevent overselling and duplicate posting. External side effects occur after commit with retryable delivery where needed. Costing, tax rounding and invoice numbering policies require detailed design and accountant validation.
@@ -90,4 +90,4 @@ Use health checks, structured logs without secrets, correlation IDs, backup moni
 Unit tests for business calculations, integration tests against MySQL with Testcontainers, API security and transaction tests, Angular component and end-to-end tests, hardware acceptance, offline internet outage and recovery tests, backup restoration and concurrency/idempotency tests. CI should build and test both applications and check migrations before release.
 
 ## 11. Open design decisions
-Exact framework versions, permission matrix, tax compliance, costing method, printer models, invoice numbering, backup provider, remote access topology, disconnected-client synchronization and performance workload remain open. Proposed implementation details in this HLD must be validated in LLD, database, API and security designs. No application code or deployment has been created by this document.
+Exact framework versions, permission matrix, tax compliance, costing method, printer models, invoice numbering, backup provider, remote access topology, disconnected-client synchronization and performance workload remain open. Proposed implementation details in this HLD must be validated in LLD, database, API and security designs. The initial backend foundation is described in [development setup](DEVELOPMENT_SETUP.md); this architecture document does not establish completion of the remaining application or deployment.

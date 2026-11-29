@@ -1,6 +1,6 @@
 # ElectroMart Security Implementation and Verification Checklist
 
-**Status: planned; no security implementation or runtime verification is claimed.** This checklist accompanies [SECURITY_DESIGN.md](SECURITY_DESIGN.md) and [RBAC_MATRIX.md](RBAC_MATRIX.md). Those documents define the security target; the existing [API design](API_DESIGN.md), [OpenAPI draft](openapi.yaml), and [database design](DATABASE_DESIGN.md) still require the reconciliations listed below before implementation is accepted.
+**Status: full security acceptance pending.** The [backend foundation](DEVELOPMENT_SETUP.md) has identity migrations, permission seeds and foundation checks; it does not complete the authentication, authorization and operational controls below. This checklist accompanies [SECURITY_DESIGN.md](SECURITY_DESIGN.md) and [RBAC_MATRIX.md](RBAC_MATRIX.md). The existing [API design](API_DESIGN.md), [OpenAPI draft](openapi.yaml), and [database design](DATABASE_DESIGN.md) still require the listed reconciliation before the full implementation is accepted.
 
 Every box is intentionally unchecked. An approved design, a successful Markdown review, or the presence of a test file is not evidence that a control works. Replace `Pending` with a commit/test-run reference, a redacted configuration inspection, or a dated operational result before checking an item. Never attach real passwords, tokens, private keys, or unmasked customer data as evidence.
 

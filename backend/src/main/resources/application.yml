@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: electromart
+  datasource:
+    url: "${ELECTROMART_DB_URL:jdbc:mysql://127.0.0.1:3306/electromart_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}"
+    username: "${ELECTROMART_DB_USERNAME}"
+    password: "${ELECTROMART_DB_PASSWORD}"
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+  flyway:
+    enabled: true
+    url: "${spring.datasource.url}"
+    user: "${ELECTROMART_FLYWAY_USERNAME}"
+    password: "${ELECTROMART_FLYWAY_PASSWORD}"
+    locations: classpath:db/migration
+    clean-disabled: true
+    baseline-on-migrate: false
+    validate-on-migrate: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  # This scaffold is local development only. Authentication and LAN TLS are not implemented yet.
+  address: 127.0.0.1
+  port: 8080
+  error:
+    include-exception: false
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never

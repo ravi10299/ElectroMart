@@ -2,7 +2,7 @@
 
 Version 1.0 | Approved security baseline | 29 November 2026
 
-**Status: design only.** This document specifies the controls to implement in Java/Spring Boot, Angular and MySQL. It does not establish that authentication, security tests, migrations or deployment already exist. Read with [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md), [database design](DATABASE_DESIGN.md), [API design](API_DESIGN.md), [RBAC matrix](RBAC_MATRIX.md) and [implementation checklist](SECURITY_CHECKLIST.md).
+**Status: security target; implementation incomplete.** The [backend foundation](DEVELOPMENT_SETUP.md) now supplies identity migrations, permission seeds, closed business routes and foundation tests. Login, JWT issuance, session rotation/revocation, scoped business authorization and operational security controls remain implementation work. Read with [SRS](SRS.md), [HLD](HLD.md), [LLD](LLD.md), [database design](DATABASE_DESIGN.md), [API design](API_DESIGN.md), [RBAC matrix](RBAC_MATRIX.md) and [implementation checklist](SECURITY_CHECKLIST.md).
 
 This is the security document previously called `SECURITY.md` in HLD/LLD. It resolves their open token, session and permission decisions. The earlier API/OpenAPI and 41-table database drafts still require the changes listed in section 13; this document and the RBAC matrix are the target policy when those drafts differ.
 
@@ -89,7 +89,7 @@ Admin-created staff accounts receive a temporary password through a separately c
 ### 4.2 Login and abuse handling
 
 1. Angular obtains a CSRF token, then sends JSON username/password to `POST /api/v1/auth/login` with the CSRF header and cookies. Apply origin validation and traffic limits before expensive password work.
-2. Resolve the username using the same canonicalization and database uniqueness rules as user creation. Define these before migrations; passwords themselves are never canonicalized. Use a bounded dummy hash check for unknown users after traffic limits, and return the same external failure message for unknown, incorrect, inactive and locked accounts.
+2. Resolve the username using the same canonicalization and database uniqueness rules as user creation. The initial migration stores lowercase ASCII usernames of 3–100 characters, starting with a letter/digit and otherwise allowing `[a-z0-9._-]`; the application lowercases with `Locale.ROOT` and rejects invalid input. Display names remain Unicode. Passwords themselves are never canonicalized. Use a bounded dummy hash check for unknown users after traffic limits, and return the same external failure message for unknown, incorrect, inactive and locked accounts.
 3. Verify with `PasswordEncoder`. If verification occurs outside a transaction, lock the user and recheck the password-hash/security-version snapshot, active state and lock state before issuing credentials. A concurrent password change or deactivation must prevent issuance from stale state.
 4. Under a user-row lock, update the failure window/counter or reset it after successful authentication. The fifth failed check within the current 15-minute window sets `locked_until=now+15 minutes`. An expired observation window starts a new counter. Requests during an active lock do not extend it. Lock expiry resets that window. Failed checks and their audit records must persist even though the API returns `401`.
 5. On success create a session/family, one refresh-token digest and an audit event in one transaction. Commit before returning access JSON and the refresh cookie. Rotate the CSRF context as described below.
@@ -242,7 +242,7 @@ Keep these gaps explicit until resolved in code and updated contracts; documenta
 
 | Existing source | Required follow-through |
 |---|---|
-| HLD/LLD references to `SECURITY.md` | Point to this file when those architectural documents are next revised; immediate access revocation and CSRF session behavior are defined here. |
+| Architecture security references | HLD/LLD now point to this file; their target access-revocation and CSRF behavior still requires the complete authentication implementation. |
 | API/OpenAPI auth routes | Add `GET /auth/csrf`, login CSRF header/origin policy, cleanup semantics for logout, `409 AUTH_SESSION_EXISTS`, `403 CSRF_INVALID` / `PASSWORD_CHANGE_REQUIRED`, `503` auth-store failure, required auth claims and cookie/no-store response details. |
 | Token/password/user DTOs | Required access fields and expiry, no raw refresh JSON; password fields write-only, separate create/update/password-change contracts, first-login restriction and safe User projection. |
 | API permission labels | Apply the exact customer-create, payment-collection and Admin-only profit changes in the RBAC matrix. A broad `reports:read` or `customers:write` is insufficient. |
