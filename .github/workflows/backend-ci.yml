@@ -45,7 +45,13 @@ jobs:
         run: |
           docker exec -i -e MYSQL_PWD="$MYSQL_PWD" "$MYSQL_CONTAINER" mysql --user=root <<'SQL'
           CREATE USER 'electromart_ci'@'%' IDENTIFIED BY 'ci-app-fixture-only';
-          GRANT SELECT ON electromart_test.* TO 'electromart_ci'@'%';
+          SET @test_schema_grant = IF(@@GLOBAL.partial_revokes, 'electromart_test',
+              CONCAT('electromart', CHAR(92), '_test'));
+          SET @test_grant_sql = CONCAT('GRANT SELECT ON `', @test_schema_grant,
+              '`.* TO ''electromart_ci''@''%''');
+          PREPARE runtime_grant FROM @test_grant_sql;
+          EXECUTE runtime_grant;
+          DEALLOCATE PREPARE runtime_grant;
           SQL
       - name: Build, security tests and MySQL integration tests
         working-directory: backend
