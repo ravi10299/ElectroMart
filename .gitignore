@@ -1,0 +1,40 @@
+# Java and Spring Boot
+*.class
+*.jar
+*.war
+target/
+build/
+.gradle/
+
+# Angular and Node.js
+node_modules/
+dist/
+.angular/
+coverage/
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+.settings/
+.project
+.classpath
+*.iml
+
+# Environment and Secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+*.pem
+*.key
+
+# Logs
+*.log
+logs/
+
+# Operating System
+.DS_Store
+Thumbs.db
