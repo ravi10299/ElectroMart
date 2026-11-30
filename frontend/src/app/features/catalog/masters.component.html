@@ -20,7 +20,8 @@
         <div class="empty"><h2>{{ filters.controls.search.value || filters.controls.status.value === 'inactive' ? 'No matching records' : 'No ' + label.plural.toLowerCase() + ' yet' }}</h2>
           <p>{{ canWrite() ? 'Add a record to use it when setting up products, or adjust the search and status filter.' : 'Active records will appear here when they are available.' }}</p></div>
       } @else {
-        <div class="table-wrap"><table><caption class="sr-only">{{ label.plural }} catalogue records</caption>
+        <p class="scroll-hint" id="master-table-scroll-hint">Swipe or scroll horizontally for all columns and actions. Keyboard: focus the table and use ← / →.</p>
+        <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="label.plural + ' table'" aria-describedby="master-table-scroll-hint"><table class="master-table"><caption class="sr-only">{{ label.plural }} catalogue records</caption>
           <thead><tr><th>{{ kind === 'tax-rates' ? 'CODE' : 'NAME' }}</th>
             @if (kind === 'units') { <th>CODE</th><th>QUANTITIES</th> }
             @if (kind === 'tax-rates') { <th>RATE</th><th>EFFECTIVE DATES</th> }

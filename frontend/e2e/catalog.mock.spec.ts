@@ -112,11 +112,22 @@ test('catalogue: desktop and mobile lists and product form stay within the viewp
     await page.goto('/catalog/products');
     await expect(page.getByRole('button', { name: 'View LED bulb', exact: true })).toBeVisible();
     await expectNoPageOverflow(page);
-    if (directory) await page.screenshot({ path: resolve(directory, `catalogue-${viewport.name}.png`), fullPage: true });
+    if (directory) await page.screenshot({ path: resolve(directory, `catalogue-${viewport.name}.png`), fullPage: true, animations: 'disabled' });
+    if (viewport.name === 'mobile') {
+      const tableRegion = page.getByRole('region', { name: 'Product table', exact: true });
+      await expect(page.getByText('Swipe or scroll horizontally for all columns and actions. Keyboard: focus the table and use ← / →.', { exact: true })).toBeVisible();
+      expect(await tableRegion.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+      await tableRegion.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(() => tableRegion.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+      await tableRegion.evaluate(element => { element.scrollLeft = 0; (element as HTMLElement).blur(); });
+    }
     await page.getByRole('button', { name: 'Add product', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    await expect.poll(() => page.getByRole('dialog').evaluate(element =>
+      element.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length)).toBe(0);
     await expectNoPageOverflow(page);
-    if (directory) await page.screenshot({ path: resolve(directory, `product-form-${viewport.name}.png`), fullPage: true });
+    if (directory) await page.screenshot({ path: resolve(directory, `product-form-${viewport.name}.png`), fullPage: true, animations: 'disabled' });
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   }
 });

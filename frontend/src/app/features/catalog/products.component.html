@@ -22,7 +22,8 @@
           <p>{{ canWrite() ? 'Set up a category, a base unit and a tax rate, then add your first product. Brands are optional.' : 'Active products will appear here when they are available.' }}</p>
           @if (canWrite()) { <button mat-stroked-button type="button" [disabled]="busy()" (click)="edit()">Add your first product</button> }</div>
       } @else {
-        <div class="table-wrap"><table><caption class="sr-only">Product catalogue</caption>
+        <p class="scroll-hint" id="product-table-scroll-hint">Swipe or scroll horizontally for all columns and actions. Keyboard: focus the table and use ← / →.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Product table" aria-describedby="product-table-scroll-hint"><table class="product-table"><caption class="sr-only">Product catalogue</caption>
           <thead><tr><th>PRODUCT</th><th>SKU</th><th class="desktop-only">BRAND</th><th>BASE UNIT</th><th class="desktop-only">TAX</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
           <tbody>@for (record of list.items(); track record.id) { <tr>
             <td><strong>{{ record.name }}</strong><span class="secondary">{{ record.categoryName }}</span></td>
