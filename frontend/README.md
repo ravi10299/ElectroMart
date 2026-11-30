@@ -54,7 +54,7 @@ Without `-BrowserOrigin`, both backend scripts retain their earlier `http://loca
 | Expired access | Only eligible GET/HEAD requests can refresh and retry once; writes are never automatically replayed |
 | Unavailable server | Clear recovery messages; no automatic retry loop or claim that an unconfirmed logout revoked the server session |
 
-Access and CSRF values remain in JavaScript memory. The refresh credential is a server-managed HttpOnly cookie. The app does not use localStorage, sessionStorage, IndexedDB, service workers, saved auth state, third-party scripts, remote fonts or analytics. Password fields are cleared after submission or component destruction. Passwords are never normalized or trimmed.
+Access and CSRF values remain in JavaScript memory. The refresh credential is a server-managed HttpOnly cookie. The app does not use localStorage, sessionStorage, IndexedDB, service workers, saved auth state, third-party scripts, remote fonts or analytics. Login passwords clear after every submission; password-change fields clear after success or when leaving the form. An unsuccessful password change keeps the values only in that live form for correction. Passwords are never normalized or trimmed.
 
 The first release of this browser client requires secure-context **Web Locks and BroadcastChannel** support. HTTP localhost is allowed by supported browsers; production requires HTTPS. If coordination is unavailable, the app explains the limitation and blocks authentication instead of risking concurrent rotation. This is stricter than the optional single-tab fallback in the target security design.
 

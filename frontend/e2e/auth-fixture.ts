@@ -162,7 +162,7 @@ export async function installAuthFixture(context: BrowserContext, options: Fixtu
     }
     if (action === 'change-password') {
       const input = request.postDataJSON();
-      if (input?.currentPassword !== password) return failure(route, 400, 'CURRENT_PASSWORD_INVALID');
+      if (input?.currentPassword !== password) return failure(route, 401, 'INVALID_CREDENTIALS');
       password = input.newPassword;
       user.mustChangePassword = false;
       await clearSession();

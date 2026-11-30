@@ -200,7 +200,7 @@ On initial navigation the client gets CSRF and attempts one refresh. A missing o
 
 Password login acquires the browser auth lock, obtains CSRF when needed, sends the credentials and receives the HttpOnly refresh cookie. After success it discards its old CSRF value because the server invalidated that CSRF session, stores the access value in memory, and loads `/me`. A restricted account goes directly to password change. A valid existing browser session yields `409 AUTH_SESSION_EXISTS`; the screen offers explicit session continuation or sign-out before another account login.
 
-Access/CSRF values never enter localStorage, sessionStorage, IndexedDB, URLs, service-worker caches or broadcasts. Passwords are not stored in application configuration or persisted state; forms clear them after submission/destruction. The browser client contains no database credentials, signing key, sample login account or third-party script. Account names, roles, shop IDs and permissions come from `/me`; a route guard is navigation assistance, not permission enforcement.
+Access/CSRF values never enter localStorage, sessionStorage, IndexedDB, URLs, service-worker caches or broadcasts. Passwords are not stored in application configuration or persisted state. Login passwords clear after every submission; password-change values clear after success or form destruction and remain only in the live form after a failed attempt so they can be corrected. The browser client contains no database credentials, signing key, sample login account or third-party script. Account names, roles, shop IDs and permissions come from `/me`; a route guard is navigation assistance, not permission enforcement.
 
 ### Concurrency and error recovery
 

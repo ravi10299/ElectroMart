@@ -66,12 +66,16 @@ test('browser: a required password change routes to the form and ends the sessio
   await page.goto('/login');
   await signIn(page);
   await expect(page).toHaveURL(/\/account\/password$/);
-  await page.getByLabel('Current password', { exact: true }).fill('Browser fixture passphrase 2026!');
+  await page.getByLabel('Current password', { exact: true }).fill('Incorrect browser fixture password');
   await page.getByLabel('New password', { exact: true }).fill('A different browser fixture 2026!');
   await page.getByLabel('Confirm new password', { exact: true }).fill('A different browser fixture 2026!');
   await page.getByRole('button', { name: 'Update password', exact: true }).click();
+  await expect(page.getByText('The current password is incorrect.', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/account\/password$/);
+  await page.getByLabel('Current password', { exact: true }).fill('Browser fixture passphrase 2026!');
+  await page.getByRole('button', { name: 'Update password', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
-  expect(fixture.counts['change-password']).toBe(1);
+  expect(fixture.counts['change-password']).toBe(2);
   expect((await context.cookies()).some(cookie => cookie.name === 'refresh_token')).toBe(false);
 });
 
