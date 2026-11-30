@@ -88,7 +88,7 @@ jobs:
           ELECTROMART_FLYWAY_USERNAME: root
           ELECTROMART_FLYWAY_PASSWORD: ci-root-fixture-only
         run: mvn -B --no-transfer-progress -DskipTests -Dspring-boot.run.arguments=--electromart.maintenance=migrate spring-boot:run
-      - name: Grant only authentication writes to the test runtime account
+      - name: Grant narrow authentication and catalogue writes
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
           MYSQL_PWD: ci-root-fixture-only
@@ -98,6 +98,13 @@ jobs:
           GRANT INSERT, UPDATE ON electromart_test.auth_sessions TO 'electromart_ci'@'%';
           GRANT INSERT, UPDATE ON electromart_test.refresh_tokens TO 'electromart_ci'@'%';
           GRANT INSERT ON electromart_test.audit_logs TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.categories TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.brands TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.units TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.tax_rates TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.products TO 'electromart_ci'@'%';
+          GRANT INSERT ON electromart_test.product_units TO 'electromart_ci'@'%';
+          GRANT UPDATE ON electromart_test.catalog_write_lock TO 'electromart_ci'@'%';
           SQL
       - name: Build, security tests and MySQL integration tests
         working-directory: backend

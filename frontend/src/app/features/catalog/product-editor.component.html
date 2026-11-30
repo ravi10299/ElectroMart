@@ -1,0 +1,37 @@
+<div class="editor-heading"><h2 mat-dialog-title>{{ record() ? 'Edit product' : 'New product' }}</h2>
+  <button mat-button type="button" class="close-button" [disabled]="busy()" (click)="close()" aria-label="Close form">×</button></div>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content class="editor-content">
+    @if (error()) { <div class="notice notice--error" role="alert">{{ error() }}</div> }
+    @if (conflict()) { <div class="recovery-actions"><button mat-stroked-button type="button" [disabled]="busy()" (click)="reload()">Reload latest</button>
+      <p>Reloading replaces the changes currently entered in this form.</p></div> }
+    <p class="helper">Set up the product details here. Stock quantities, selling prices and billing will be added in later modules.</p>
+    <p class="section-label">Product identity</p>
+    <div class="form-grid">
+      <mat-form-field appearance="outline"><mat-label>SKU</mat-label><input matInput formControlName="sku" maxlength="80" autocomplete="off" />
+        <mat-hint>Letters, numbers, dot, dash, underscore or slash.</mat-hint>
+        @if (form.controls.sku.invalid) { <mat-error>Enter a valid SKU, up to 80 characters.</mat-error> }</mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Product name</mat-label><input matInput formControlName="name" maxlength="200" autocomplete="off" />
+        @if (form.controls.name.invalid) { <mat-error>Enter a product name, up to 200 characters.</mat-error> }</mat-form-field>
+      <em-reference-picker kind="categories" label="Category" [required]="true" formControlName="category"
+        [invalid]="form.controls.category.touched && form.controls.category.invalid" />
+      <em-reference-picker kind="brands" label="Brand (optional)" formControlName="brand"
+        [invalid]="form.controls.brand.touched && form.controls.brand.invalid" />
+      <em-reference-picker kind="units" label="Base unit" [required]="true" formControlName="baseUnit"
+        [invalid]="form.controls.baseUnit.touched && form.controls.baseUnit.invalid" />
+      <em-reference-picker kind="tax-rates" label="Tax rate" [required]="true" formControlName="taxRate"
+        [invalid]="form.controls.taxRate.touched && form.controls.taxRate.invalid" />
+      @if (record()) { <p class="helper wide">The base unit stays fixed after a product is created.</p> }
+      <mat-form-field appearance="outline"><mat-label>HSN (optional)</mat-label><input matInput formControlName="hsn" inputmode="numeric" maxlength="20" autocomplete="off" />
+        @if (form.controls.hsn.invalid) { <mat-error>Use up to 20 digits.</mat-error> }</mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Warranty (months)</mat-label><input matInput formControlName="warrantyMonths" type="number" min="0" max="1200" step="1" />
+        <mat-hint>Use 0 when no warranty applies.</mat-hint>
+        @if (form.controls.warrantyMonths.invalid) { <mat-error>Enter a whole number from 0 to 1200.</mat-error> }</mat-form-field>
+    </div>
+  </mat-dialog-content>
+  <div class="editor-actions">
+    <button mat-button type="button" [disabled]="busy()" (click)="close()">{{ uncertain() ? 'Close and check catalogue' : 'Cancel' }}</button>
+    <button mat-flat-button type="submit" [disabled]="busy() || conflict() || uncertain() || record()?.active === false">
+      @if (busy()) { <mat-spinner diameter="16" /> }{{ record() ? 'Save changes' : 'Create product' }}</button>
+  </div>
+</form>

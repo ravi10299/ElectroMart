@@ -1,5 +1,5 @@
 # ElectroMart ER Diagram
-The identity section reflects the initial Flyway migration; remaining sections describe the earlier 41-table logical business baseline. The security extension adds `auth_sessions`. See [database dictionary](DATABASE_DESIGN.md) and [local setup](DEVELOPMENT_SETUP.md). Most child FKs reference parent id; token/session links also use composite keys as stated below. Nullable links have an optional parent. Audit metadata links are omitted for readability.
+The identity and catalogue metadata sections reflect Flyway V1–V3. Other sections describe the earlier 41-table logical business baseline and remain implementation targets. The security extension adds `auth_sessions`; V3 also adds the singleton `catalog_write_lock`, which has no relationship edges. See [database dictionary](DATABASE_DESIGN.md), [catalogue behavior](CATALOGUE.md) and [local setup](DEVELOPMENT_SETUP.md). Most child FKs reference parent id; token/session links also use composite keys as stated below. Nullable links have an optional parent. Audit metadata links are omitted for readability.
 
 ## Identity
 ```mermaid
@@ -16,7 +16,8 @@ refresh_tokens o|--o{ refresh_tokens : same_family_successor
 
 The initial schema permits at most one role assignment per user. A token's `(family_id,user_id)` references the corresponding session candidate key; `(replaced_by_id,family_id,user_id)` references a same-user/same-family successor. Rotation locking, exactly one live successor and prevention of cycles remain application responsibilities. Audit session UUIDs are historical references without a foreign key to expiring sessions.
 
-## Catalog
+## Implemented catalogue metadata
+
 ```mermaid
 erDiagram
 categories ||--o{ products : category_id
@@ -25,6 +26,14 @@ units ||--o{ products : base_unit_id
 tax_rates ||--o{ products : tax_rate_id
 products ||--o{ product_units : product_id
 units ||--o{ product_units : unit_id
+```
+
+V3 creates one base `product_units` row with factor `1.000000` for each new product. The product base unit is immutable. Other conversions and the following price/barcode relationships require later migrations and APIs.
+
+## Planned catalogue extensions
+
+```mermaid
+erDiagram
 product_units ||--o{ product_barcodes : product_unit_id
 shops ||--o{ product_prices : shop_id
 product_units ||--o{ product_prices : product_unit_id

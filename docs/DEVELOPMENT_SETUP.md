@@ -1,16 +1,56 @@
 # ElectroMart local development setup
 
-This guide targets the verified Windows installation: Java 21, Maven 3.9.10, MySQL Community Server 8.0.40 (service `MySQL80`), Node.js 24.11.0 and npm 11.6.1. The backend includes first-Admin provisioning and seven authentication endpoints. The Angular client adds login, account details and password change. Business modules remain pending.
+This guide targets the verified Windows installation: Java 21, Maven 3.9.10, MySQL Community Server 8.0.40 (service `MySQL80`), Node.js 24.11.0 and npm 11.6.1. The backend includes first-Admin provisioning, seven authentication operations and 25 catalogue operations. The Angular client provides login, account details, password change and catalogue management. Prices, barcodes, inventory and billing remain pending.
 
 ## Continue after authentication is already working
 
-If `test-auth-local.ps1` prints PASS for login, current user, refresh and logout, the Admin/bootstrap steps below are already complete. Stop the running backend with Ctrl+C, pull `main` using `git pull --ff-only origin main` from the repository root, then follow [the frontend guide](../frontend/README.md). Start the backend with `./scripts/start-local.ps1 -BrowserOrigin 'http://localhost:4200'`, and run `npm.cmd ci` then `npm.cmd start` in a separate `frontend` PowerShell window. Open `http://localhost:4200` with the existing application Admin username/password. Reuse the existing database and signing keys.
+If `test-auth-local.ps1` prints PASS for login, current user, refresh and logout, the Admin/bootstrap steps below are already complete. Reuse the existing Admin, database passwords and signing keys. Stop the running backend and Angular dev server with **Ctrl+C** in their windows. Apply the catalogue upgrade in this order:
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart'
+git pull --ff-only origin main
+Set-Location backend
+.\scripts\start-local.ps1 -Mode migrate
+```
+
+Enter the two saved database account passwords at the masked prompts. The non-web migration command adds V3 and exits; it does not start HTTP or change the Admin password. Keep V1/V2 unchanged. Return to the repository root and open the MySQL client:
+
+```powershell
+Set-Location ..
+mysql -u root -p
+```
+
+Enter the MySQL root password. At the `mysql>` prompt, run:
+
+```sql
+source database/enable-catalog-local.sql;
+exit
+```
+
+The script grants catalogue INSERT/UPDATE and INSERT on base product units to `electromart_app`, plus UPDATE on a dedicated constant-row coordination table. It grants no DELETE, DDL, shop/role edits or audit-history edits. V3 must exist before this script runs. Reapplying these grants does not alter data or passwords.
+
+Start the backend in the same PowerShell window:
+
+```powershell
+Set-Location backend
+.\scripts\start-local.ps1 -BrowserOrigin 'http://localhost:4200'
+```
+
+In a second PowerShell window, start the client:
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart\frontend'
+npm.cmd ci
+npm.cmd start
+```
+
+Open `http://localhost:4200`, sign in with the existing application Admin and select **Open catalogue**. Create a category, an optional brand and a tax record with the shop's verified rate/effective dates; select an existing unit or create one, then create the product. No tax percentage or HSN classification is assumed. Product creation does not create stock, prices or barcodes. See [catalogue behavior](CATALOGUE.md). No first-Admin bootstrap is needed for this upgrade.
 
 For subsequent smoke tests with that browser origin, run `./scripts/test-auth-local.ps1 -BrowserOrigin 'http://localhost:4200'`. The default for both scripts is still `http://localhost:8080` for backend-only work. New installations should follow sections 1–2 before starting the frontend.
 
 ## 1. Upgrade an already-running foundation
 
-These steps apply when `http://localhost:8080/actuator/health` already returned `UP` and V1/V2 tables exist. Stop the old backend with Ctrl+C in its server PowerShell window.
+These steps apply to the older foundation when `http://localhost:8080/actuator/health` returned `UP`, V1/V2 exist and no Admin has been created. If authentication already works, use the upgrade section above instead. Stop the old backend with Ctrl+C in its server PowerShell window.
 
 From PowerShell, run each command separately:
 
@@ -20,7 +60,13 @@ git pull --ff-only origin main
 git status
 ```
 
-Preserve local changes if Git reports a conflict or refuses a fast-forward. Do not reset the checkout to force this upgrade.
+Preserve local changes if Git reports a conflict or refuses a fast-forward. Do not reset the checkout to force this upgrade. Apply V3 before granting access to its new tables:
+
+```powershell
+Set-Location backend
+.\scripts\start-local.ps1 -Mode migrate
+Set-Location ..
+```
 
 Open MySQL from that repository root:
 
@@ -32,10 +78,11 @@ Enter the existing MySQL root password at its masked prompt. Inside `mysql>`:
 
 ```sql
 source database/enable-auth-local.sql;
+source database/enable-catalog-local.sql;
 exit
 ```
 
-This adds only the required table-level authentication writes to `electromart_app`. It does not reset either database account password. It requires the existing V1/V2 tables; for a new database use section 2 instead.
+These scripts add the required table-level authentication and catalogue writes to `electromart_app`. They do not reset either database account password. They require migrated V1–V3 tables; for a new database use section 2 instead.
 
 Back in PowerShell:
 
@@ -90,9 +137,9 @@ From `backend`, apply migrations through the non-web command:
 .\scripts\start-local.ps1 -Mode migrate
 ```
 
-This prompts for both database credentials, runs Flyway without starting HTTP, and exits. Return to the repository root, open MySQL, run `source database/enable-auth-local.sql;`, and exit. Then follow the build/bootstrap/start/smoke commands in section 1.
+This prompts for both database credentials, runs Flyway without starting HTTP, and exits. Return to the repository root, open MySQL, run `source database/enable-auth-local.sql;` and `source database/enable-catalog-local.sql;`, and exit. Then follow the build/bootstrap/start/smoke commands in section 1.
 
-V1 creates nine identity/session/audit tables and V2 seeds three roles with 51 permissions. Flyway also creates its history table. Migrations contain no user password or shop seed; the local bootstrap command creates the first Admin and trusted shop together. No applied migration was changed for this milestone.
+V1 creates nine identity/session/audit tables and V2 seeds three roles with 51 permissions. V3 adds six catalogue tables and `catalog_write_lock`, plus PCS/MTR/BOX units. Flyway also creates its history table. Migrations contain no user password, shop, product or tax-rate seed; the local bootstrap command creates the first Admin and trusted shop together. Applied V1/V2 were not changed for this milestone.
 
 ## 3. Password and startup troubleshooting
 
@@ -111,6 +158,9 @@ Save the newly generated values privately, exit MySQL and restart the launcher w
 |---|---|
 | MySQL 1045 / Access denied | The named database account's password and host; do not substitute the root password |
 | Auth 503 immediately after login attempt | Required runtime table grants, database availability and single-shop setup; inspect only sanitized errors |
+| CATALOG_STORE_UNAVAILABLE / catalogue 503 | Confirm V3 migrated successfully, then run `enable-catalog-local.sql` from MySQL as the local DBA; check database availability |
+| VERSION_CONFLICT | Another edit changed the record; reload it before reviewing and resubmitting the edit |
+| REFERENCED_RECORD | An active product uses this master, or a referenced unit/tax definition is protected; adjust the dependent products first where supported |
 | ADMIN_ALREADY_EXISTS | Bootstrap already completed; use the existing Admin account |
 | PASSWORD_POLICY | Passphrase bounds or local common-password denylist |
 | CSRF_INVALID | Bootstrap a fresh CSRF context before login/refresh/logout; login invalidates the previous context |
@@ -144,9 +194,9 @@ Production/LAN use still requires trusted HTTPS, separate migration execution an
 
 ## 5. Verification
 
-`mvn clean verify` runs password, JWT, HTTP boundary and signing-key tests without MySQL. Mockito instrumentation is supplied at test JVM startup, which avoids relying on dynamic self-attachment on modern Java runtimes.
+`mvn clean verify` runs password, JWT, HTTP boundary, catalogue validation and signing-key tests without MySQL. Mockito instrumentation is supplied at test JVM startup, which avoids relying on dynamic self-attachment on modern Java runtimes.
 
-The optional `mvn -Pmysql-it verify` also runs the foundation and authentication integration tests. It requires an explicitly disposable **electromart_test** database, migrated tables, equivalent narrow runtime grants, and all five settings:
+The optional `mvn -Pmysql-it verify` also runs the foundation, authentication and catalogue integration tests. It requires an explicitly disposable **electromart_test** database, migrated tables, equivalent narrow runtime grants, and all five settings:
 
 - ELECTROMART_TEST_DB_URL
 - ELECTROMART_TEST_DB_USERNAME
@@ -154,7 +204,7 @@ The optional `mvn -Pmysql-it verify` also runs the foundation and authentication
 - ELECTROMART_TEST_FLYWAY_USERNAME
 - ELECTROMART_TEST_FLYWAY_PASSWORD
 
-The URL guard runs before datasource initialization and refuses the development database. CI provisions MySQL 8.0.40, applies migrations via the non-web command, grants only authentication writes and runs these tests. A separate Windows job checks signing-key generation/permissions and parses the PowerShell scripts. Inspect the actual [Backend CI runs](https://github.com/ravi10299/ElectroMart/actions) for results.
+The URL guard runs before datasource initialization and refuses the development database. CI provisions MySQL 8.0.40, applies migrations via the non-web command, grants the narrow authentication/catalogue permissions and runs these tests. A separate Windows job checks signing-key generation/permissions and parses the PowerShell scripts. Frontend CI runs isolated browser fixtures and a separate real Spring/MySQL catalogue workflow. Inspect the matching commit's [CI runs](https://github.com/ravi10299/ElectroMart/actions) for results.
 
 ## 6. Version choices and references
 

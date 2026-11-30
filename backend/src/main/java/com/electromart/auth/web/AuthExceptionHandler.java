@@ -27,7 +27,11 @@ public class AuthExceptionHandler {
     @ExceptionHandler({DataAccessException.class, org.apache.catalina.session.TooManyActiveSessionsException.class})
     public ResponseEntity<AuthHttp.ErrorResponse> unavailable(Exception failure, HttpServletRequest request,
             HttpServletResponse response) { return auth(AuthFailure.unavailable(), request, response); }
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentNotValidException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentNotValidException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.bind.MissingRequestHeaderException.class,
+            org.springframework.web.method.annotation.HandlerMethodValidationException.class})
     public ResponseEntity<AuthHttp.ErrorResponse> malformed(Exception failure, HttpServletRequest request,
             HttpServletResponse response) {
         return auth(new AuthFailure(400, "INVALID_REQUEST", "The request is invalid."), request, response);

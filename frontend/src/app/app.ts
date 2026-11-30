@@ -27,7 +27,7 @@ export class App {
       const user = this.auth.user();
       const url = this.currentUrl();
       if (state === 'initializing') return;
-      if (!user && url.startsWith('/account')) {
+      if (!user && (url.startsWith('/account') || url.startsWith('/catalog'))) {
         void this.router.navigateByUrl('/login', { replaceUrl: true });
       } else if (user?.mustChangePassword && url !== '/account/password') {
         void this.router.navigateByUrl('/account/password', { replaceUrl: true });

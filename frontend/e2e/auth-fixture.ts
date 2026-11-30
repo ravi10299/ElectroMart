@@ -8,12 +8,14 @@ export const FIXTURE_USER = {
   username: FIXTURE_USERNAME,
   displayName: 'Browser test administrator',
   role: 'ADMIN',
-  permissions: ['users.read', 'products.read'],
+  permissions: ['users:read', 'products:read'],
   shopId: 3,
   mustChangePassword: false,
 };
 
 interface FixtureOptions {
+  role?: 'ADMIN' | 'MANAGER' | 'CASHIER';
+  permissions?: string[];
   forcedPassword?: boolean;
   refreshFailure?: 'unavailable' | 'network';
   logoutFailure?: 'network';
@@ -37,7 +39,9 @@ export async function installAuthFixture(context: BrowserContext, options: Fixtu
   let csrfFailures = options.logoutCsrfFailures ?? 0;
   let logoutNetworkFailure = options.logoutFailure === 'network';
   let password = FIXTURE_PASSWORD;
-  const user = { ...FIXTURE_USER, mustChangePassword: options.forcedPassword ?? false };
+  const user = { ...FIXTURE_USER, role: options.role ?? FIXTURE_USER.role,
+    permissions: options.permissions ?? FIXTURE_USER.permissions,
+    mustChangePassword: options.forcedPassword ?? false };
 
   const cookie = (name: string, value: string) => ({
     name,

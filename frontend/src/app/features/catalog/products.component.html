@@ -1,0 +1,44 @@
+<em-catalog-shell>
+  <div class="page-heading"><div><p class="eyebrow">YOUR PRODUCT CATALOGUE</p><h1>Products</h1>
+    <p class="intro">Keep product details organised, from category and brand to units, tax and warranty.</p></div>
+    @if (canWrite()) { <button mat-flat-button type="button" [disabled]="busy()" (click)="edit()">Add product</button> }</div>
+  @if (!canRead()) { <div class="notice notice--error" role="alert">Your account does not have permission to view products.</div> }
+  @else {
+    @if (notice()) { <div class="notice" role="status">{{ notice() }}</div> }
+    @if (actionError()) { <div class="notice notice--error" role="alert">{{ actionError() }}</div> }
+    <section class="panel" aria-label="Products">
+      <form class="toolbar" [formGroup]="filters" (ngSubmit)="load()">
+        <mat-form-field appearance="outline" class="search-field"><mat-label>Search products</mat-label>
+          <input matInput formControlName="search" maxlength="100" autocomplete="off" /></mat-form-field>
+        @if (!cashier()) { <mat-form-field appearance="outline" class="status-field"><mat-label>Status</mat-label>
+          <mat-select formControlName="status" (selectionChange)="load()"><mat-option value="all">All</mat-option><mat-option value="active">Active</mat-option><mat-option value="inactive">Inactive</mat-option></mat-select></mat-form-field> }
+        <button mat-stroked-button type="submit" [disabled]="list.loading()">Search</button>
+        <button mat-button type="button" [disabled]="list.loading()" (click)="load(list.page())">Refresh</button>
+      </form>
+      @if (list.loading()) { <div class="loading" role="status"><mat-spinner diameter="24" /> Loading products…</div> }
+      @else if (list.error()) { <div class="empty"><p role="alert">{{ list.error() }}</p><button mat-stroked-button (click)="load(list.page())">Try again</button></div> }
+      @else if (!list.items().length) {
+        <div class="empty"><h2>{{ filters.controls.search.value || filters.controls.status.value === 'inactive' ? 'No matching products' : 'Your catalogue starts here' }}</h2>
+          <p>{{ canWrite() ? 'Set up a category, a base unit and a tax rate, then add your first product. Brands are optional.' : 'Active products will appear here when they are available.' }}</p>
+          @if (canWrite()) { <button mat-stroked-button type="button" [disabled]="busy()" (click)="edit()">Add your first product</button> }</div>
+      } @else {
+        <div class="table-wrap"><table><caption class="sr-only">Product catalogue</caption>
+          <thead><tr><th>PRODUCT</th><th>SKU</th><th class="desktop-only">BRAND</th><th>BASE UNIT</th><th class="desktop-only">TAX</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+          <tbody>@for (record of list.items(); track record.id) { <tr>
+            <td><strong>{{ record.name }}</strong><span class="secondary">{{ record.categoryName }}</span></td>
+            <td class="code">{{ record.sku }}</td><td class="desktop-only">{{ record.brandName || '—' }}</td>
+            <td>{{ record.baseUnitCode }}<span class="secondary">{{ record.fractional ? 'Fractional' : 'Whole numbers' }}</span></td>
+            <td class="desktop-only">{{ record.taxRate }}%</td>
+            <td><span class="state" [class.inactive]="!record.active">{{ record.active ? 'Active' : 'Inactive' }}</span></td>
+            <td class="row-actions"><button mat-button type="button" [disabled]="busy()" (click)="view(record)" [attr.aria-label]="'View ' + record.name">View</button>
+              @if (canWrite()) { <button mat-button type="button" [disabled]="busy() || !record.active" (click)="edit(record)" [attr.aria-label]="'Edit ' + record.name">Edit</button>
+                <button mat-button type="button" [disabled]="busy() || !record.active" (click)="deactivate(record)" [attr.aria-label]="'Deactivate ' + record.name">Deactivate</button> }</td>
+          </tr> }</tbody></table></div>
+      }
+      <div class="pagination"><span>{{ list.first() }}–{{ list.last() }} of {{ list.total() }} products</span>
+        <div><button mat-button type="button" [disabled]="list.loading() || list.page() === 0" (click)="load(list.page()-1)">Previous</button><span>Page {{ list.page()+1 }}</span>
+          <button mat-button type="button" [disabled]="list.loading() || !list.hasNext()" (click)="load(list.page()+1)">Next</button></div></div>
+    </section>
+    <p class="scope-note">Catalogue details only. Stock quantities, prices, extra unit conversions and billing are not available in this module yet.</p>
+  }
+</em-catalog-shell>

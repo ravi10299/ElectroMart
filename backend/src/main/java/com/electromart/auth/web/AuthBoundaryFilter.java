@@ -14,10 +14,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 import com.electromart.auth.AuthFailure;
 import com.electromart.auth.AuthProperties;
 import com.electromart.auth.AuthRateLimiter;
+import com.electromart.config.CatalogRoutes;
 
 /** Cheap origin, source and body limits run before CSRF verification and password work. */
 public final class AuthBoundaryFilter extends OncePerRequestFilter {
@@ -66,6 +68,13 @@ public final class AuthBoundaryFilter extends OncePerRequestFilter {
                     request = new BufferedRequest(request, body);
                 }
             }
+            if (CatalogRoutes.write(request)) {
+                if (request.getContentLengthLong() > 32768) throw bodyTooLarge();
+                byte[] body = request.getInputStream().readNBytes(32769);
+                if (body.length > 32768) throw bodyTooLarge();
+                if (body.length > 0) requireJson(request);
+                request = new BufferedRequest(request, body);
+            }
             chain.doFilter(request, response);
         }
         catch (AuthFailure failure) { http.error(request, response, failure); }
@@ -97,6 +106,19 @@ public final class AuthBoundaryFilter extends OncePerRequestFilter {
         }
     }
     private static AuthFailure bodyTooLarge() { return new AuthFailure(413, "REQUEST_TOO_LARGE", "The request is too large."); }
+
+    private static void requireJson(HttpServletRequest request) {
+        try {
+            String contentType = request.getContentType();
+            if (contentType == null) throw new IllegalArgumentException();
+            MediaType type = MediaType.parseMediaType(contentType);
+            if (!"application".equalsIgnoreCase(type.getType()) || !"json".equalsIgnoreCase(type.getSubtype())) {
+                throw new IllegalArgumentException();
+            }
+        } catch (IllegalArgumentException failure) {
+            throw new AuthFailure(415, "UNSUPPORTED_MEDIA_TYPE", "Use application/json for this request.");
+        }
+    }
 
     private static final class BufferedRequest extends HttpServletRequestWrapper {
         private final byte[] bytes;

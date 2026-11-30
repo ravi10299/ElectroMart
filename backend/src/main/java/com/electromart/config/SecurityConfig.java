@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -92,12 +93,19 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout-all", "/api/v1/auth/change-password").authenticated()
+                        .requestMatchers(request -> CatalogRoutes.permission(request) != null)
+                        .access((authentication, context) -> {
+                            var actor = authentication.get();
+                            String permission = CatalogRoutes.permission(context.getRequest());
+                            return new AuthorizationDecision(actor != null && actor.isAuthenticated()
+                                    && actor.getAuthorities().stream().anyMatch(grant -> grant.getAuthority().equals(permission)));
+                        })
                         .anyRequest().denyAll())
                 .addFilterBefore(new AuthBoundaryFilter(properties, limits, http), CsrfFilter.class)
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
-                        .ignoringRequestMatchers(request -> "POST".equals(request.getMethod())
-                                && bearerPosts.contains(AuthBoundaryFilter.path(request))))
+                        .ignoringRequestMatchers(request -> ("POST".equals(request.getMethod())
+                                && bearerPosts.contains(AuthBoundaryFilter.path(request))) || CatalogRoutes.write(request)))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)

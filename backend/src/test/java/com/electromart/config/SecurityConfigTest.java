@@ -36,6 +36,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
 import com.electromart.auth.AuthFailure;
@@ -162,7 +163,7 @@ class SecurityConfigTest {
         assertThat(csrf.session().isInvalid()).isFalse();
     }
 
-    @Test void cookieAloneCannotAuthenticateBearerRoutesAndBusinessStaysClosedForAdmin() throws Exception {
+    @Test void cookieAloneCannotAuthenticateAndUnassignedOrUnimplementedRoutesStayClosed() throws Exception {
         mvc.perform(get("/api/v1/auth/me").cookie(new Cookie("refresh_token", "fixture-refresh")))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Basic dXNlcjpwYXNz"))
@@ -172,6 +173,8 @@ class SecurityConfigTest {
                 .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
         mvc.perform(get("/api/v1/products").header("Authorization", "Bearer test-access"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mvc.perform(get("/api/v1/sales").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isForbidden());
     }
 
     @Test void logoutAllIsBearerOnlyAndClearsCookiesWithoutCsrf() throws Exception {
@@ -201,8 +204,46 @@ class SecurityConfigTest {
     }
 
     @Test void invalidUnsafeRequestsDoNotAllocateSessions() throws Exception {
-        var result = mvc.perform(post("/api/v1/products")).andExpect(status().isForbidden()).andReturn();
+        var result = mvc.perform(post("/api/v1/products")).andExpect(status().isUnauthorized()).andReturn();
         assertThat(result.getRequest().getSession(false)).isNull();
+    }
+
+    @Test void catalogueWritesUseBearerPermissionAndCannotBeAuthenticatedByCookies() throws Exception {
+        var writer = new AuthPrincipal(1, "test_admin", "Test Admin", 1, "ADMIN",
+                List.of("categories:write"), false, 0, principal.sessionId(), principal.sessionExpiresAt());
+        when(tokens.authenticate(decoded)).thenReturn(writer);
+        var accepted = mvc.perform(post("/api/v1/categories").header("Authorization", "Bearer test-access")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(accepted.getRequest().getSession(false)).isNull();
+        mvc.perform(post("/api/v1/categories").cookie(new Cookie("refresh_token", "fixture-refresh"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/brands").header("Authorization", "Bearer test-access")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/products/1/barcodes").header("Authorization", "Bearer test-access")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test void catalogueBodyIsBoundedBeforeTokenOrControllerWork() throws Exception {
+        mvc.perform(post("/api/v1/categories").header("Authorization", "Bearer test-access")
+                        .contentType(MediaType.APPLICATION_JSON).content("x".repeat(32769)))
+                .andExpect(status().isPayloadTooLarge());
+        verifyNoInteractions(operations, tokens);
+    }
+
+    @Test void catalogueNonemptyBodyRequiresExactJsonMediaTypeBeforeAuthentication() throws Exception {
+        for (String contentType : List.of("text/plain", "application/problem+json", "application/xml")) {
+            mvc.perform(post("/api/v1/categories").header("Authorization", "Bearer test-access")
+                            .contentType(contentType).content("{}"))
+                    .andExpect(status().isUnsupportedMediaType())
+                    .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+        }
+        mvc.perform(post("/api/v1/categories").header("Authorization", "Bearer test-access").content("{}"))
+                .andExpect(status().isUnsupportedMediaType());
+        verifyNoInteractions(operations, tokens);
     }
 
     private CsrfContext csrf() throws Exception {
@@ -217,6 +258,7 @@ class SecurityConfigTest {
     @TestConfiguration static class TestBeans { @Bean Clock clock() { return Clock.systemUTC(); } }
     @RestController static class ProbeController {
         @GetMapping("/actuator/health") Map<String, String> health() { return Map.of("status", "UP"); }
-        @GetMapping("/api/v1/products") Map<String, String> business() { return Map.of("unexpected", "must remain inaccessible"); }
+        @GetMapping("/api/v1/products") Map<String, String> business() { return Map.of("probe", "catalogue permission required"); }
+        @PostMapping("/api/v1/categories") Map<String, String> catalogueWrite() { return Map.of("probe", "permission checked"); }
     }
 }

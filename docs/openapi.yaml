@@ -2,9 +2,9 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ElectroMart API",
-    "version": "1.1.0",
-    "description": "Authentication milestone: seven /auth operations are implemented. The other 92 business operations remain design-stage drafts and are denied by the current backend, including for ADMIN. JSON representation is valid YAML 1.2. Consult the repository Backend CI workflow for verification evidence and API_DESIGN.md / SECURITY_DESIGN.md for scope and policy.",
-    "x-implementation-status": "auth-implemented; business-draft"
+    "version": "1.2.0",
+    "description": "Implemented: seven authentication operations and 25 catalogue metadata operations, 32 of the 99 documented API operations. The remaining 67 operations, including barcode assignment/lookup and prices, remain design drafts and are denied by the backend. Catalogue identifiers and versions are lossless decimal JSON strings; authentication numeric IDs are unchanged. JSON representation is valid YAML 1.2. Read CATALOGUE.md, API_DESIGN.md and the matching repository CI run for implementation and verification scope.",
+    "x-implementation-status": "auth-and-catalogue-metadata-implemented; remaining-business-draft"
   },
   "servers": [
     {
@@ -181,7 +181,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create User",
@@ -306,7 +307,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/users/{id}": {
@@ -434,7 +436,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "put": {
         "summary": "Update User",
@@ -570,7 +573,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/users/{id}/deactivate": {
@@ -698,7 +702,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/roles": {
@@ -867,7 +872,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create Role",
@@ -992,7 +998,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/roles/{id}": {
@@ -1120,7 +1127,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "put": {
         "summary": "Update Role",
@@ -1256,7 +1264,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/roles/{id}/deactivate": {
@@ -1384,141 +1393,22 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/products": {
       "get": {
         "summary": "List products",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. Only page,size,search,active,sort parameters are accepted, each at most once. Unknown/duplicate parameters are 400. Cashier active=false returns 403 FORBIDDEN; omitted/true remains active-only.",
         "operationId": "get_products",
         "x-permission": "products:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Product"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
         "parameters": [
           {
             "name": "page",
@@ -1526,6 +1416,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -1540,135 +1431,146 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
             "in": "query",
             "schema": {
               "type": "string"
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create Product",
-        "operationId": "post_products",
-        "x-permission": "products:write",
-        "security": [
+            },
+            "description": "Trimmed literal substring search, at most 100 Unicode code points. %, _ and ! are escaped rather than treated as search wildcards; control/malformed Unicode is rejected."
+          },
           {
-            "bearerAuth": []
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Admin/Manager: omitted means all records. Cashier: omitted/true is active-only; explicit false returns 403 FORBIDDEN."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id,asc",
+                "id,desc",
+                "sku,asc",
+                "sku,desc",
+                "name,asc",
+                "name,desc"
+              ],
+              "default": "id,desc"
+            },
+            "description": "Exactly field,direction from this resource allowlist. Stable ID tie-breaking is applied."
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Product"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/ProductPageResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create products",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. Successful creation returns 200 and ETag; the server assigns id, active=true and initial version 0.",
+        "operationId": "post_products",
+        "x-permission": "products:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ProductResponse"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -1683,256 +1585,141 @@
     },
     "/products/{id}": {
       "get": {
-        "summary": "Get Product",
+        "summary": "Read products",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. ",
         "operationId": "get_products__id_",
         "x-permission": "products:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Product"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/ProductResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       },
       "put": {
-        "summary": "Update Product",
+        "summary": "Update products",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409.",
         "operationId": "put_products__id_",
         "x-permission": "products:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Product"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/ProductResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1947,264 +1734,104 @@
     },
     "/products/{id}/deactivate": {
       "post": {
-        "summary": "Deactivate Product",
+        "summary": "Deactivate products",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409. No hard deletion. An active product reference blocks master deactivation. No body or an empty JSON object is accepted. An already inactive record with a matching current version returns 200 unchanged, without another version increment or audit event.",
         "operationId": "post_products__id__deactivate",
         "x-permission": "products:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Product"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/ProductResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogEmpty"
               }
             }
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       }
     },
     "/categories": {
       "get": {
         "summary": "List categories",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. Only page,size,search,active,sort parameters are accepted, each at most once. Unknown/duplicate parameters are 400. Cashier active=false returns 403 FORBIDDEN; omitted/true remains active-only.",
         "operationId": "get_categories",
         "x-permission": "categories:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Category"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
         "parameters": [
           {
             "name": "page",
@@ -2212,6 +1839,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -2226,135 +1854,144 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
             "in": "query",
             "schema": {
               "type": "string"
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create Category",
-        "operationId": "post_categories",
-        "x-permission": "categories:write",
-        "security": [
+            },
+            "description": "Trimmed literal substring search, at most 100 Unicode code points. %, _ and ! are escaped rather than treated as search wildcards; control/malformed Unicode is rejected."
+          },
           {
-            "bearerAuth": []
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Admin/Manager: omitted means all records. Cashier: omitted/true is active-only; explicit false returns 403 FORBIDDEN."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id,asc",
+                "id,desc",
+                "name,asc",
+                "name,desc"
+              ],
+              "default": "id,desc"
+            },
+            "description": "Exactly field,direction from this resource allowlist. Stable ID tie-breaking is applied."
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Category"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/CategoryPageResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create categories",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. Successful creation returns 200 and ETag; the server assigns id, active=true and initial version 0.",
+        "operationId": "post_categories",
+        "x-permission": "categories:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/CategoryResponse"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -2369,256 +2006,141 @@
     },
     "/categories/{id}": {
       "get": {
-        "summary": "Get Category",
+        "summary": "Read categories",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. ",
         "operationId": "get_categories__id_",
         "x-permission": "categories:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Category"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/CategoryResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       },
       "put": {
-        "summary": "Update Category",
+        "summary": "Update categories",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409.",
         "operationId": "put_categories__id_",
         "x-permission": "categories:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Category"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/CategoryResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2633,264 +2155,104 @@
     },
     "/categories/{id}/deactivate": {
       "post": {
-        "summary": "Deactivate Category",
+        "summary": "Deactivate categories",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409. No hard deletion. An active product reference blocks master deactivation. No body or an empty JSON object is accepted. An already inactive record with a matching current version returns 200 unchanged, without another version increment or audit event.",
         "operationId": "post_categories__id__deactivate",
         "x-permission": "categories:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Category"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/CategoryResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogEmpty"
               }
             }
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       }
     },
     "/brands": {
       "get": {
         "summary": "List brands",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. Only page,size,search,active,sort parameters are accepted, each at most once. Unknown/duplicate parameters are 400. Cashier active=false returns 403 FORBIDDEN; omitted/true remains active-only.",
         "operationId": "get_brands",
         "x-permission": "brands:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Brand"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
         "parameters": [
           {
             "name": "page",
@@ -2898,6 +2260,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -2912,135 +2275,144 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
             "in": "query",
             "schema": {
               "type": "string"
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create Brand",
-        "operationId": "post_brands",
-        "x-permission": "brands:write",
-        "security": [
+            },
+            "description": "Trimmed literal substring search, at most 100 Unicode code points. %, _ and ! are escaped rather than treated as search wildcards; control/malformed Unicode is rejected."
+          },
           {
-            "bearerAuth": []
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Admin/Manager: omitted means all records. Cashier: omitted/true is active-only; explicit false returns 403 FORBIDDEN."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id,asc",
+                "id,desc",
+                "name,asc",
+                "name,desc"
+              ],
+              "default": "id,desc"
+            },
+            "description": "Exactly field,direction from this resource allowlist. Stable ID tie-breaking is applied."
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Brand"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/BrandPageResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create brands",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. Successful creation returns 200 and ETag; the server assigns id, active=true and initial version 0.",
+        "operationId": "post_brands",
+        "x-permission": "brands:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/BrandResponse"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -3055,256 +2427,141 @@
     },
     "/brands/{id}": {
       "get": {
-        "summary": "Get Brand",
+        "summary": "Read brands",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. ",
         "operationId": "get_brands__id_",
         "x-permission": "brands:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Brand"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/BrandResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       },
       "put": {
-        "summary": "Update Brand",
+        "summary": "Update brands",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409.",
         "operationId": "put_brands__id_",
         "x-permission": "brands:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Brand"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/BrandResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3319,264 +2576,104 @@
     },
     "/brands/{id}/deactivate": {
       "post": {
-        "summary": "Deactivate Brand",
+        "summary": "Deactivate brands",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409. No hard deletion. An active product reference blocks master deactivation. No body or an empty JSON object is accepted. An already inactive record with a matching current version returns 200 unchanged, without another version increment or audit event.",
         "operationId": "post_brands__id__deactivate",
         "x-permission": "brands:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Brand"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/BrandResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogEmpty"
               }
             }
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       }
     },
     "/units": {
       "get": {
         "summary": "List units",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. Only page,size,search,active,sort parameters are accepted, each at most once. Unknown/duplicate parameters are 400. Cashier active=false returns 403 FORBIDDEN; omitted/true remains active-only.",
         "operationId": "get_units",
         "x-permission": "units:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Unit"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
         "parameters": [
           {
             "name": "page",
@@ -3584,6 +2681,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -3598,135 +2696,144 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
             "in": "query",
             "schema": {
               "type": "string"
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create Unit",
-        "operationId": "post_units",
-        "x-permission": "units:write",
-        "security": [
+            },
+            "description": "Trimmed literal substring search, at most 100 Unicode code points. %, _ and ! are escaped rather than treated as search wildcards; control/malformed Unicode is rejected."
+          },
           {
-            "bearerAuth": []
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Admin/Manager: omitted means all records. Cashier: omitted/true is active-only; explicit false returns 403 FORBIDDEN."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id,asc",
+                "id,desc",
+                "code,asc",
+                "code,desc"
+              ],
+              "default": "id,desc"
+            },
+            "description": "Exactly field,direction from this resource allowlist. Stable ID tie-breaking is applied."
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Unit"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/UnitPageResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create units",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. Successful creation returns 200 and ETag; the server assigns id, active=true and initial version 0.",
+        "operationId": "post_units",
+        "x-permission": "units:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/UnitResponse"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -3741,256 +2848,141 @@
     },
     "/units/{id}": {
       "get": {
-        "summary": "Get Unit",
+        "summary": "Read units",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. ",
         "operationId": "get_units__id_",
         "x-permission": "units:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Unit"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/UnitResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       },
       "put": {
-        "summary": "Update Unit",
+        "summary": "Update units",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409.",
         "operationId": "put_units__id_",
         "x-permission": "units:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Unit"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/UnitResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -4005,264 +2997,104 @@
     },
     "/units/{id}/deactivate": {
       "post": {
-        "summary": "Deactivate Unit",
+        "summary": "Deactivate units",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409. No hard deletion. An active product reference blocks master deactivation. No body or an empty JSON object is accepted. An already inactive record with a matching current version returns 200 unchanged, without another version increment or audit event.",
         "operationId": "post_units__id__deactivate",
         "x-permission": "units:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Unit"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/UnitResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogEmpty"
               }
             }
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       }
     },
     "/tax-rates": {
       "get": {
         "summary": "List tax-rates",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. Only page,size,search,active,sort parameters are accepted, each at most once. Unknown/duplicate parameters are 400. Cashier active=false returns 403 FORBIDDEN; omitted/true remains active-only.",
         "operationId": "get_tax_rates",
         "x-permission": "tax-rates:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/TaxRate"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
         "parameters": [
           {
             "name": "page",
@@ -4270,6 +3102,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -4284,135 +3117,144 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
             "in": "query",
             "schema": {
               "type": "string"
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create TaxRate",
-        "operationId": "post_tax_rates",
-        "x-permission": "tax-rates:write",
-        "security": [
+            },
+            "description": "Trimmed literal substring search, at most 100 Unicode code points. %, _ and ! are escaped rather than treated as search wildcards; control/malformed Unicode is rejected."
+          },
           {
-            "bearerAuth": []
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Admin/Manager: omitted means all records. Cashier: omitted/true is active-only; explicit false returns 403 FORBIDDEN."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id,asc",
+                "id,desc",
+                "code,asc",
+                "code,desc"
+              ],
+              "default": "id,desc"
+            },
+            "description": "Exactly field,direction from this resource allowlist. Stable ID tie-breaking is applied."
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/TaxRate"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/TaxRatePageResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create tax-rates",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. Successful creation returns 200 and ETag; the server assigns id, active=true and initial version 0.",
+        "operationId": "post_tax_rates",
+        "x-permission": "tax-rates:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/TaxRateResponse"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -4427,256 +3269,141 @@
     },
     "/tax-rates/{id}": {
       "get": {
-        "summary": "Get TaxRate",
+        "summary": "Read tax-rates",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may inspect active/inactive records. Cashier sees only active records, with filtering before counts/pagination and 404 for inactive detail. ",
         "operationId": "get_tax_rates__id_",
         "x-permission": "tax-rates:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/TaxRate"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/TaxRateResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       },
       "put": {
-        "summary": "Update TaxRate",
+        "summary": "Update tax-rates",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409.",
         "operationId": "put_tax_rates__id_",
         "x-permission": "tax-rates:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/TaxRate"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/TaxRateResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -4691,130 +3418,90 @@
     },
     "/tax-rates/{id}/deactivate": {
       "post": {
-        "summary": "Deactivate TaxRate",
+        "summary": "Deactivate tax-rates",
+        "description": "Bearer credentials only. Current server-side session, role and capability checks apply; must-change-password accounts are denied. Admin/Manager may mutate; Cashier is denied. Server-derived actor/shop, transactional audit and current authorization locks apply. No automatic write replay. If-Match is mandatory. Inactive records cannot be edited or reactivated; a stale version or disallowed reference/semantic change returns 409. No hard deletion. An active product reference blocks master deactivation. No body or an empty JSON object is accepted. An already inactive record with a matching current version returns 200 unchanged, without another version increment or audit event.",
         "operationId": "post_tax_rates__id__deactivate",
         "x-permission": "tax-rates:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Catalogue metadata success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/TaxRate"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/TaxRateResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogEmpty"
               }
             }
           }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        ]
+        }
       }
     },
     "/suppliers": {
@@ -4983,7 +3670,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create Supplier",
@@ -5108,7 +3796,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/suppliers/{id}": {
@@ -5236,7 +3925,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "put": {
         "summary": "Update Supplier",
@@ -5372,7 +4062,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/suppliers/{id}/deactivate": {
@@ -5500,7 +4191,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/customers": {
@@ -5669,7 +4361,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create Customer",
@@ -5794,7 +4487,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/customers/{id}": {
@@ -5922,7 +4616,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "put": {
         "summary": "Update Customer",
@@ -6058,7 +4753,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/customers/{id}/deactivate": {
@@ -6186,7 +4882,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/expenses": {
@@ -6355,7 +5052,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create Expense",
@@ -6490,7 +5188,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/expenses/{id}": {
@@ -6618,7 +5317,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/expenses/{id}/post": {
@@ -6755,7 +5455,8 @@
               "maxLength": 100
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/warranties": {
@@ -6924,7 +5625,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create Warranty",
@@ -7049,7 +5751,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/warranties/{id}": {
@@ -7177,7 +5880,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "put": {
         "summary": "Update Warranty",
@@ -7313,7 +6017,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/warranties/{id}/deactivate": {
@@ -7441,7 +6146,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/purchases": {
@@ -7610,7 +6316,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create Purchase",
@@ -7745,7 +6452,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/purchases/{id}": {
@@ -7873,7 +6581,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/purchases/{id}/post": {
@@ -8010,7 +6719,8 @@
               "maxLength": 100
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/sales": {
@@ -8179,7 +6889,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/sales/{id}": {
@@ -8307,7 +7018,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/payments": {
@@ -8476,7 +7188,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create Payment",
@@ -8611,7 +7324,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/payments/{id}": {
@@ -8739,7 +7453,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/payments/{id}/reverse": {
@@ -8876,7 +7591,8 @@
               "maxLength": 100
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/sales-returns": {
@@ -9045,7 +7761,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create SaleReturn",
@@ -9180,7 +7897,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/sales-returns/{id}": {
@@ -9308,7 +8026,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/sales-returns/{id}/post": {
@@ -9445,7 +8164,8 @@
               "maxLength": 100
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/purchase-returns": {
@@ -9614,7 +8334,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       },
       "post": {
         "summary": "Create PurchaseReturn",
@@ -9749,7 +8470,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/purchase-returns/{id}": {
@@ -9877,7 +8599,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/purchase-returns/{id}/post": {
@@ -10014,7 +8737,8 @@
               "maxLength": 100
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/auth/csrf": {
@@ -10622,7 +9346,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/billing/preview": {
@@ -10749,7 +9474,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/sales/{id}/invoice": {
@@ -10877,7 +9603,8 @@
               "minimum": 1
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/inventory/balances": {
@@ -11046,7 +9773,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/inventory/movements": {
@@ -11215,7 +9943,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/inventory/adjustments": {
@@ -11352,7 +10081,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/barcodes/lookup": {
@@ -11478,7 +10208,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/products/{id}/barcodes": {
@@ -11616,7 +10347,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/products/{id}/prices": {
@@ -11754,7 +10486,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/warranties/{id}/claims": {
@@ -11892,7 +10625,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/dashboard": {
@@ -12009,7 +10743,8 @@
             }
           }
         },
-        "parameters": []
+        "parameters": [],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/reports/sales": {
@@ -12178,7 +10913,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/reports/purchases": {
@@ -12347,7 +11083,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/reports/stock": {
@@ -12516,7 +11253,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/reports/outstanding": {
@@ -12685,7 +11423,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/reports/expenses": {
@@ -12854,7 +11593,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/reports/profit": {
@@ -13023,7 +11763,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     },
     "/settings": {
@@ -13140,7 +11881,8 @@
             }
           }
         },
-        "parameters": []
+        "parameters": [],
+        "x-implementation-status": "draft-denied"
       },
       "put": {
         "summary": "Update settings",
@@ -13265,7 +12007,8 @@
               }
             }
           }
-        }
+        },
+        "x-implementation-status": "draft-denied"
       }
     },
     "/audit-logs": {
@@ -13434,7 +12177,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "x-implementation-status": "draft-denied"
       }
     }
   },
@@ -13946,109 +12690,176 @@
       },
       "ProductInput": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "sku": {
-            "type": "string"
+            "type": "string",
+            "description": "Required ASCII identifier; strip leading/trailing whitespace, uppercase with Locale.ROOT, then require 1–80 characters matching [A-Z0-9][A-Z0-9._/-]*.",
+            "x-trimmed-max-length": 80
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Required Unicode display name. Leading/trailing Java whitespace is stripped; the result must contain 1–200 Unicode code points, no control characters and no malformed surrogate pairs.",
+            "x-trimmed-max-length": 200
           },
           "categoryId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "brandId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "maxLength": 19,
+            "description": "Optional brand reference. Null or absent means no brand; non-null values follow CatalogId.",
+            "example": "1",
+            "nullable": true
           },
           "baseUnitId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "taxRateId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "hsn": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "description": "Optional; null/absent becomes empty string. Strip whitespace, then allow only 0–20 ASCII digits. No HSN validity or tax classification is inferred.",
+            "x-trimmed-max-length": 20
           },
           "warrantyMonths": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1200,
+            "description": "Required JSON integer token; zero means no configured warranty duration."
           }
         },
         "required": [
           "sku",
-          "name"
-        ]
+          "name",
+          "categoryId",
+          "baseUnitId",
+          "taxRateId",
+          "warrantyMonths"
+        ],
+        "description": "Metadata only. No entity ID, actor, shop, active, version, stock, cost, price, barcode or conversion-array fields. New or changed references must be active; unchanged existing references are retained. baseUnitId is immutable after creation; the server creates its implicit factor 1 conversion."
       },
       "Product": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "sku": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[A-Z0-9][A-Z0-9._/-]*$"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "categoryId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "categoryName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
           },
           "brandId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "maxLength": 19,
+            "description": "Optional brand reference. Null or absent means no brand; non-null values follow CatalogId.",
+            "example": "1",
+            "nullable": true
+          },
+          "brandName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 150
           },
           "baseUnitId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "baseUnitCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+          },
+          "baseUnitName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "fractional": {
+            "type": "boolean"
           },
           "taxRateId": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "taxRateCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+          },
+          "taxRate": {
+            "type": "string",
+            "pattern": "^(?:100\\.0000|(?:0|[1-9][0-9]?)\\.[0-9]{4})$",
+            "description": "Configured decimal rate rendered with exactly four fractional digits."
           },
           "hsn": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 20,
+            "pattern": "^[0-9]{0,20}$"
           },
           "warrantyMonths": {
-            "type": "integer"
-          },
-          "status": {
-            "type": "string"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1200
           },
           "active": {
             "type": "boolean"
           },
-          "total": {
-            "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
-          },
           "version": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/CatalogVersion"
           }
         },
         "required": [
-          "id"
-        ]
+          "id",
+          "sku",
+          "name",
+          "categoryId",
+          "categoryName",
+          "brandId",
+          "brandName",
+          "baseUnitId",
+          "baseUnitCode",
+          "baseUnitName",
+          "fractional",
+          "taxRateId",
+          "taxRateCode",
+          "taxRate",
+          "hsn",
+          "warrantyMonths",
+          "active",
+          "version"
+        ],
+        "description": "Safe metadata projection for all permitted readers. No supplier, purchase cost, inventory cost, stock quantity, selling price or profit fields. Cashiers only receive active records. Version tracks product-owned fields only; current joined master labels can change independently. Reload references for current labels. No conditional GET/cache validation is implemented."
       },
       "CategoryInput": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Required Unicode display name. Leading/trailing Java whitespace is stripped; the result must contain 1–150 Unicode code points, no control characters and no malformed surrogate pairs. Uniqueness follows the database collation.",
+            "x-trimmed-max-length": 150
           }
         },
         "required": [
@@ -14057,39 +12868,38 @@
       },
       "Category": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "name": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
           },
           "active": {
             "type": "boolean"
           },
-          "total": {
-            "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
-          },
           "version": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/CatalogVersion"
           }
         },
         "required": [
-          "id"
+          "id",
+          "name",
+          "active",
+          "version"
         ]
       },
       "BrandInput": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Required Unicode display name. Leading/trailing Java whitespace is stripped; the result must contain 1–150 Unicode code points, no control characters and no malformed surrogate pairs. Uniqueness follows the database collation.",
+            "x-trimmed-max-length": 150
           }
         },
         "required": [
@@ -14098,143 +12908,173 @@
       },
       "Brand": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "name": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
           },
           "active": {
             "type": "boolean"
           },
-          "total": {
-            "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
-          },
           "version": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/CatalogVersion"
           }
         },
         "required": [
-          "id"
+          "id",
+          "name",
+          "active",
+          "version"
         ]
       },
       "UnitInput": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Required ASCII identifier; strip leading/trailing whitespace, uppercase with Locale.ROOT, then require 1–30 characters matching [A-Z0-9][A-Z0-9._-]*.",
+            "x-trimmed-max-length": 30
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Required Unicode display name. Leading/trailing Java whitespace is stripped; the result must contain 1–100 Unicode code points, no control characters and no malformed surrogate pairs.",
+            "x-trimmed-max-length": 100
           },
           "fractional": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Required JSON boolean. Code and fractional semantics are immutable after a product references this unit."
           }
         },
         "required": [
           "code",
-          "name"
+          "name",
+          "fractional"
         ]
       },
       "Unit": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "code": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           },
           "fractional": {
             "type": "boolean"
           },
-          "status": {
-            "type": "string"
-          },
           "active": {
             "type": "boolean"
           },
-          "total": {
-            "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
-          },
           "version": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/CatalogVersion"
           }
         },
         "required": [
-          "id"
+          "id",
+          "code",
+          "name",
+          "fractional",
+          "active",
+          "version"
         ]
       },
       "TaxRateInput": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Required ASCII identifier; strip leading/trailing whitespace, uppercase with Locale.ROOT, then require 1–50 characters matching [A-Z0-9][A-Z0-9._-]*.",
+            "x-trimmed-max-length": 50
           },
           "rate": {
             "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
+            "pattern": "^(?:100(?:\\.0{1,4})?|(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,4})?)$",
+            "description": "Decimal string from 0 through 100 inclusive, at most four fractional digits. No numeric JSON, exponent, sign, leading zeros or whitespace. This stores operator-configured metadata; it does not determine tax applicability."
           },
           "effectiveFrom": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "pattern": "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$",
+            "description": "Strict valid YYYY-MM-DD date in MySQL DATE year range 1000–9999."
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$",
+            "description": "Strict valid YYYY-MM-DD date in MySQL DATE year range 1000–9999. Null or absent means no end date; if present it must be on/after effectiveFrom.",
+            "nullable": true
           }
         },
         "required": [
-          "code"
-        ]
+          "code",
+          "rate",
+          "effectiveFrom"
+        ],
+        "description": "Code, rate and date semantics cannot be changed once referenced by a product. Create a new rate record for new terms. No tax rates are seeded or inferred by the application. The unique key is (code, effectiveFrom), including inactive rows."
       },
       "TaxRate": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "code": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
           },
           "rate": {
             "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
+            "pattern": "^(?:100\\.0000|(?:0|[1-9][0-9]?)\\.[0-9]{4})$",
+            "description": "Configured decimal rate rendered with exactly four fractional digits."
           },
           "effectiveFrom": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "pattern": "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$",
+            "description": "Strict valid YYYY-MM-DD date in MySQL DATE year range 1000–9999."
           },
-          "status": {
-            "type": "string"
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$",
+            "description": "Strict valid YYYY-MM-DD date in MySQL DATE year range 1000–9999. Null or absent means no end date; if present it must be on/after effectiveFrom.",
+            "nullable": true
           },
           "active": {
             "type": "boolean"
           },
-          "total": {
-            "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
-          },
           "version": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/CatalogVersion"
           }
         },
         "required": [
-          "id"
+          "id",
+          "code",
+          "rate",
+          "effectiveFrom",
+          "effectiveTo",
+          "active",
+          "version"
         ]
       },
       "SupplierInput": {
@@ -15055,6 +13895,519 @@
           "correlationId",
           "timestamp"
         ]
+      },
+      "CatalogId": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$",
+        "maxLength": 19,
+        "description": "Positive MySQL signed BIGINT identifier, maximum 9223372036854775807. JSON string only: numbers, signs, whitespace, leading zeros and overflow are rejected. An entity own id is server-owned; request reference fields use this same lossless string type.",
+        "example": "1"
+      },
+      "CatalogVersion": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]{0,18})$",
+        "maxLength": 19,
+        "description": "Nonnegative signed BIGINT record version, maximum 9223372036854775807. Keep as a string; send its exact quoted value in If-Match on update/deactivate.",
+        "example": "0"
+      },
+      "CatalogEmpty": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "description": "Optional empty object for deactivate; no command fields are accepted."
+      },
+      "CatalogError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "message"
+              ]
+            }
+          },
+          "correlationId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "code",
+          "message",
+          "errors",
+          "correlationId",
+          "timestamp"
+        ],
+        "description": "Safe catalogue/auth boundary error. SQL, request dumps, credentials and implementation details are not returned."
+      },
+      "ProductResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "ProductPageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "totalElements": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "items",
+              "page",
+              "size",
+              "totalElements"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "CategoryResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "CategoryPageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "totalElements": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "items",
+              "page",
+              "size",
+              "totalElements"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "BrandResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Brand"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "BrandPageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/components/schemas/Brand"
+                }
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "totalElements": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "items",
+              "page",
+              "size",
+              "totalElements"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "UnitResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "UnitPageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/components/schemas/Unit"
+                }
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "totalElements": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "items",
+              "page",
+              "size",
+              "totalElements"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "TaxRateResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TaxRate"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "TaxRatePageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/components/schemas/TaxRate"
+                }
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "totalElements": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "items",
+              "page",
+              "size",
+              "totalElements"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
       }
     },
     "parameters": {
@@ -15099,6 +14452,26 @@
           "type": "string"
         },
         "description": "Optional browser refresh credential. On login an active family causes 409 AUTH_SESSION_EXISTS. On logout an absent/unknown/expired/revoked cookie still receives the same 200 cleanup response; a known consumed predecessor identifies its family for revocation."
+      },
+      "CatalogId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/CatalogId"
+        }
+      },
+      "CatalogIfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "description": "Exactly one strong quoted decimal version, for example \"0\". Missing:428 PRECONDITION_REQUIRED; weak/wildcard/list/unquoted/malformed/overflow:400 INVALID_REQUEST; stale:409 VERSION_CONFLICT. Do not automatically retry a conflicting write.",
+        "schema": {
+          "type": "string",
+          "pattern": "^\"(?:0|[1-9][0-9]{0,18})\"$",
+          "maxLength": 21
+        },
+        "example": "\"0\""
       }
     },
     "headers": {
@@ -15139,6 +14512,14 @@
         "schema": {
           "type": "string"
         }
+      },
+      "CatalogETag": {
+        "description": "Strong quoted decimal record version for write concurrency; copy exactly into If-Match. Product versions track product-owned fields. Joined master labels may change independently; do not use this token as a cache validator/fingerprint of the full JSON. Responses are no-store and conditional GET is not implemented.",
+        "schema": {
+          "type": "string",
+          "pattern": "^\"(?:0|[1-9][0-9]{0,18})\"$"
+        },
+        "example": "\"0\""
       }
     },
     "responses": {
@@ -15330,6 +14711,216 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/AuthError"
+            }
+          }
+        }
+      },
+      "CatalogError400": {
+        "description": "INVALID_REQUEST for malformed/unknown input or parameters; INVALID_REFERENCE for a missing/inactive selected reference.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError401": {
+        "description": "UNAUTHENTICATED: missing, expired, invalid or revoked bearer credentials. Cookies alone do not authenticate.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError403": {
+        "description": "FORBIDDEN for a missing capability; PASSWORD_CHANGE_REQUIRED for a restricted account.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError404": {
+        "description": "NOT_FOUND, including an inactive entity outside Cashier read scope.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError409": {
+        "description": "VERSION_CONFLICT, DUPLICATE_SKU, DUPLICATE_NAME, DUPLICATE_CODE, RESOURCE_INACTIVE, REFERENCED_RECORD or BASE_UNIT_IMMUTABLE.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError413": {
+        "description": "REQUEST_TOO_LARGE: catalogue mutation body exceeds 32768 bytes, including chunked bodies.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError415": {
+        "description": "UNSUPPORTED_MEDIA_TYPE: a nonempty mutation body must be application/json.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError428": {
+        "description": "PRECONDITION_REQUIRED: If-Match is required for update/deactivate.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError500": {
+        "description": "INTERNAL_ERROR: safe unexpected-error response.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "CatalogError503": {
+        "description": "CATALOG_STORE_UNAVAILABLE, or AUTH_STORE_UNAVAILABLE while checking current authorization. No mutation is accepted without available authoritative storage.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
             }
           }
         }

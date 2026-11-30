@@ -66,12 +66,14 @@
         </section>
       </div>
 
+      @if (user.permissions.includes('products:read')) {
       <section class="next-panel" aria-labelledby="next-heading">
         <div class="next-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2 5 13h7l-1 9 8-12h-7l1-8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
-        <div><span class="eyebrow">UP NEXT</span><h2 id="next-heading">More room for your shop.</h2>
-          <p>Products, stock and billing are coming next. These tools aren't available in this version yet.</p></div>
-        <span class="upcoming-badge">Coming soon</span>
+        <div><span class="eyebrow">SHOP TOOLS</span><h2 id="next-heading">Product catalogue.</h2>
+          <p>Browse product details, categories, brands, units and tax rates. Pricing, stock and billing are coming next.</p></div>
+        <a mat-flat-button routerLink="/catalog/products">Open catalogue</a>
       </section>
+      }
       <footer class="workspace-footer"><span>ElectroMart · Your shop workspace</span><span>Account overview</span></footer>
     }
   </main>

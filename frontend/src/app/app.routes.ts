@@ -11,6 +11,17 @@ const signedOutGuard: CanActivateFn = async () => {
     : true;
 };
 
+const cataloguePermission: CanActivateFn = async (route) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.initialize();
+  const user = auth.user();
+  if (!user) return router.parseUrl('/login');
+  if (user.mustChangePassword) return router.parseUrl('/account/password');
+  const permission = route.data['permission'] as string;
+  return user.permissions.includes(permission) ? true : router.parseUrl('/account');
+};
+
 export const routes: Routes = [
   {
     path: 'login',
@@ -30,6 +41,21 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/account/account.component').then((m) => m.AccountComponent),
   },
+  {
+    path: 'catalog/products',
+    title: 'Products · ElectroMart',
+    canActivate: [cataloguePermission],
+    data: { permission: 'products:read' },
+    loadComponent: () => import('./features/catalog/products.component').then((m) => m.ProductsComponent),
+  },
+  ...(['categories', 'brands', 'units', 'tax-rates'] as const).map((kind) => ({
+    path: `catalog/${kind}`,
+    title: `${kind === 'tax-rates' ? 'Tax rates' : kind.charAt(0).toUpperCase() + kind.slice(1)} · ElectroMart`,
+    canActivate: [cataloguePermission],
+    data: { kind, permission: `${kind}:read` },
+    loadComponent: () => import('./features/catalog/masters.component').then((m) => m.MastersComponent),
+  })),
+  { path: 'catalog', pathMatch: 'full', redirectTo: 'catalog/products' },
   { path: '', pathMatch: 'full', redirectTo: 'account' },
   { path: '**', redirectTo: 'account' },
 ];
