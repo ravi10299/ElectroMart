@@ -1,0 +1,61 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme((
+    color: (primary: mat.$azure-palette, tertiary: mat.$orange-palette),
+    typography: ('Segoe UI', 'Aptos', Arial, sans-serif),
+    density: 0,
+  ));
+  --em-canvas: #f8f7f3;
+  --em-surface: #ffffff;
+  --em-ink: #1b2940;
+  --em-muted: #626d80;
+  --em-primary: #315dc9;
+  --em-line: #e5e7eb;
+  color-scheme: light;
+  font-family: 'Segoe UI', 'Aptos', Arial, sans-serif;
+  color: var(--em-ink);
+  background: var(--em-canvas);
+  @include mat.button-overrides((
+    filled-container-color: #315dc9,
+    filled-label-text-color: #fff,
+    filled-container-shape: 8px,
+    outlined-container-shape: 8px,
+    text-container-shape: 8px,
+    outlined-label-text-color: #315dc9,
+    outlined-outline-color: #cdd5e4,
+    text-label-text-color: #315dc9,
+    filled-label-text-weight: 600,
+    outlined-label-text-weight: 550,
+    text-label-text-weight: 550,
+  ));
+  @include mat.form-field-overrides((
+    outlined-container-shape: 8px,
+    outlined-outline-color: #cdd3de,
+    outlined-hover-outline-color: #7d8ca5,
+    outlined-focus-outline-color: #315dc9,
+    outlined-label-text-color: #677286,
+    outlined-input-text-color: #1b2940,
+    container-text-size: 14px,
+    outlined-label-text-size: 14px,
+    subscript-text-size: 11px,
+  ));
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+button, a, summary, input { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), summary { cursor: pointer; }
+button:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 3px solid #7097e6;
+  outline-offset: 4px;
+}
+::selection { background: #dfe8ff; color: #142441; }
+.notice { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; border-radius: 8px; border: 1px solid #d9e2f1; background: #eff4fc; color: #435d88; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.notice--error { color: #973e37; background: #fdf1ef; border-color: #edcfcb; }
+.notice--quiet { align-items: center; background: #f0f2f5; border-color: #e2e6ec; color: #65728a; }
+.notice mat-spinner { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

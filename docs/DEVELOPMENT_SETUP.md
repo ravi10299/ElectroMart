@@ -1,6 +1,12 @@
 # ElectroMart local development setup
 
-This guide targets the verified Windows installation: Java 21, Maven 3.9.10 and MySQL Community Server 8.0.40 (service `MySQL80`). The backend now includes first-Admin provisioning and seven authentication endpoints. Angular and business modules remain pending.
+This guide targets the verified Windows installation: Java 21, Maven 3.9.10, MySQL Community Server 8.0.40 (service `MySQL80`), Node.js 24.11.0 and npm 11.6.1. The backend includes first-Admin provisioning and seven authentication endpoints. The Angular client adds login, account details and password change. Business modules remain pending.
+
+## Continue after authentication is already working
+
+If `test-auth-local.ps1` prints PASS for login, current user, refresh and logout, the Admin/bootstrap steps below are already complete. Stop the running backend with Ctrl+C, pull `main` using `git pull --ff-only origin main` from the repository root, then follow [the frontend guide](../frontend/README.md). Start the backend with `./scripts/start-local.ps1 -BrowserOrigin 'http://localhost:4200'`, and run `npm.cmd ci` then `npm.cmd start` in a separate `frontend` PowerShell window. Open `http://localhost:4200` with the existing application Admin username/password. Reuse the existing database and signing keys.
+
+For subsequent smoke tests with that browser origin, run `./scripts/test-auth-local.ps1 -BrowserOrigin 'http://localhost:4200'`. The default for both scripts is still `http://localhost:8080` for backend-only work. New installations should follow sections 1–2 before starting the frontend.
 
 ## 1. Upgrade an already-running foundation
 
@@ -108,7 +114,7 @@ Save the newly generated values privately, exit MySQL and restart the launcher w
 | ADMIN_ALREADY_EXISTS | Bootstrap already completed; use the existing Admin account |
 | PASSWORD_POLICY | Passphrase bounds or local common-password denylist |
 | CSRF_INVALID | Bootstrap a fresh CSRF context before login/refresh/logout; login invalidates the previous context |
-| ORIGIN_INVALID | Exact configured scheme/host/port; the smoke script uses localhost:8080 |
+| ORIGIN_INVALID | Match the exact browser scheme/host/port; use BrowserOrigin 4200 on both scripts for Angular development, or their unchanged origin 8080 defaults for backend-only tests |
 | 409 AUTH_SESSION_EXISTS | Resume the current cookie session or perform CSRF-protected logout before switching accounts |
 | 429 RATE_LIMITED | Honor Retry-After; repeated login attempts can also lock the account for 15 minutes |
 | 401 after logout/password change | Expected: obtain a new password login |
@@ -130,7 +136,7 @@ If Windows policy blocks a script, use an approved execution method for that mac
 | ELECTROMART_ALLOWED_ORIGIN | Exact trusted browser origin |
 | SPRING_PROFILES_ACTIVE=local | Explicit loopback HTTP development mode; launcher supplies it |
 
-The launcher saves/restores its process environment and working directory in `finally`. It does not save passwords in configuration files or persistent environment variables. Spring does not automatically load a standalone `.env` file.
+The launcher saves/restores its process environment and working directory in `finally`. It does not save passwords in configuration files or persistent environment variables. Spring does not automatically load a standalone `.env` file. The optional `-BrowserOrigin` parameter accepts `http://localhost:8080` or `http://localhost:4200`; its default remains 8080.
 
 The local profile binds to `127.0.0.1` and permits non-Secure cookies solely for loopback development. Outside this profile, missing keys/issuer/origin or non-HTTPS origin configuration fails startup. Browser cross-origin CORS is not enabled. Use the same origin or an Angular `/api` development proxy; listing an allowed Origin does not add browser CORS permissions.
 
@@ -148,11 +154,13 @@ The optional `mvn -Pmysql-it verify` also runs the foundation and authentication
 - ELECTROMART_TEST_FLYWAY_USERNAME
 - ELECTROMART_TEST_FLYWAY_PASSWORD
 
-The URL guard runs before datasource initialization and refuses the development database. CI provisions MySQL8.0.40, applies migrations via the non-web command, grants only authentication writes and runs these tests. A separate Windows job checks signing-key generation/permissions and parses the PowerShell scripts. Inspect the actual [Backend CI runs](https://github.com/ravi10299/ElectroMart/actions) for results.
+The URL guard runs before datasource initialization and refuses the development database. CI provisions MySQL 8.0.40, applies migrations via the non-web command, grants only authentication writes and runs these tests. A separate Windows job checks signing-key generation/permissions and parses the PowerShell scripts. Inspect the actual [Backend CI runs](https://github.com/ravi10299/ElectroMart/actions) for results.
 
 ## 6. Version choices and references
 
-Java21 / Spring Boot4.2.0 / Maven3.9.10 / existing MySQL8.0.40. Connector/J9.7.0 is explicitly selected because its release notes support MySQL8.0+, while Boot's managed Connector/J26.10.0 requires MySQL8.4+. Flyway and remaining dependencies follow the Boot parent.
+Java21 / Spring Boot4.2.0 / Maven3.9.10 / existing MySQL 8.0.40. Connector/J9.7.0 is explicitly selected because its release notes support MySQL 8.0+, while Boot's managed Connector/J26.10.0 requires MySQL8.4+. Flyway and remaining dependencies follow the Boot parent.
+
+Frontend: Angular 21.2.26, Material/CDK 21.2.14, CLI/build 21.2.31, TypeScript 5.9.3 and a checked-in npm lockfile. The project-local CLI supports the installed Node 24.11.0; the global CLI does not choose the project's build version. See the [frontend guide](../frontend/README.md#dependency-status) for dependency audit status and the [Angular compatibility table](https://angular.dev/reference/versions).
 
 - [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html)
 - [Connector/J9.7.0 release notes](https://dev.mysql.com/doc/relnotes/connector-j/en/news-9-7-0.html)

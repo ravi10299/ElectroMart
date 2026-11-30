@@ -1,0 +1,78 @@
+<div class="account-page">
+  <header class="app-header">
+    <div class="header-content">
+      <a routerLink="/account" class="brand-link" aria-label="ElectroMart account"><em-brand /></a>
+      <div class="header-actions">
+        <span class="session-status"><span></span> Signed in</span>
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="signOut()">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace" id="main-content">
+    @if (auth.user(); as user) {
+      <div class="workspace-heading">
+        <div><p class="eyebrow">YOUR WORKSPACE</p><h1>Hello, {{ user.displayName }}.</h1>
+          <p class="intro">You're signed in. Keep your account and access in one place.</p></div>
+        <span class="role-badge">{{ user.role }}</span>
+      </div>
+      @if (auth.notice()) { <div class="notice" role="status">{{ auth.notice() }}</div> }
+      @if (error()) { <div class="notice notice--error" role="alert">{{ error() }}</div> }
+
+      <div class="account-grid">
+        <section class="panel profile-panel" aria-labelledby="profile-heading">
+          <div class="panel-heading"><p class="eyebrow">01 / PROFILE</p><span class="small-label">Your account</span></div>
+          <div class="profile-identity"><div class="avatar" aria-hidden="true">{{ initial() }}</div>
+            <div><h2 id="profile-heading">{{ user.displayName }}</h2><p>{{ user.username }}</p></div></div>
+          <dl class="profile-details">
+            <div><dt>Username</dt><dd>{{ user.username }}</dd></div>
+            <div><dt>Role</dt><dd>{{ user.role }}</dd></div>
+            <div><dt>Shop ID</dt><dd>{{ user.shopId }}</dd></div>
+            <div><dt>Account ID</dt><dd>{{ user.id }}</dd></div>
+          </dl>
+          <details class="permissions">
+            <summary>Account permissions <span>{{ user.permissions.length }}</span></summary>
+            <p>Access assigned to your role. Available actions are checked by ElectroMart.</p>
+            <ul aria-label="Account permissions">
+              @for (permission of user.permissions; track permission) { <li>{{ permission }}</li> }
+            </ul>
+          </details>
+        </section>
+
+        <section class="panel security-panel" aria-labelledby="security-heading">
+          <div class="panel-heading"><p class="eyebrow">02 / ACCOUNT SECURITY</p>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6l8-3Z" stroke="currentColor" stroke-width="1.5"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.5"/></svg>
+          </div>
+          <h2 id="security-heading">Stay in control.</h2>
+          <p class="card-description">Manage your password and where you're signed in.</p>
+          <div class="security-option">
+            <div><h3>Password</h3><p>Choose a passphrase only you know.</p></div>
+            <a mat-stroked-button routerLink="/account/password">Change password</a>
+          </div>
+          <div class="security-option devices-option">
+            <div><h3>Signed-in devices</h3><p>End every session for this account, including this browser.</p></div>
+            @if (!confirmingAll()) {
+              <button mat-button type="button" class="all-devices-button" [disabled]="busy()"
+                (click)="confirmingAll.set(true)">Sign out all devices</button>
+            } @else {
+              <div class="signout-confirmation" role="group" aria-label="Confirm signing out all devices">
+                <p>You'll need your password to sign in again on each device.</p>
+                <div><button mat-flat-button type="button" [disabled]="busy()" (click)="signOut(true)">Sign out everywhere</button>
+                  <button mat-button type="button" [disabled]="busy()" (click)="confirmingAll.set(false)">Cancel</button></div>
+              </div>
+            }
+          </div>
+          <p class="security-footnote"><span aria-hidden="true">↗</span> Leaving the counter? Sign out before stepping away.</p>
+        </section>
+      </div>
+
+      <section class="next-panel" aria-labelledby="next-heading">
+        <div class="next-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2 5 13h7l-1 9 8-12h-7l1-8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <div><span class="eyebrow">UP NEXT</span><h2 id="next-heading">More room for your shop.</h2>
+          <p>Products, stock and billing are coming next. These tools aren't available in this version yet.</p></div>
+        <span class="upcoming-badge">Coming soon</span>
+      </section>
+      <footer class="workspace-footer"><span>ElectroMart · Your shop workspace</span><span>Account overview</span></footer>
+    }
+  </main>
+</div>

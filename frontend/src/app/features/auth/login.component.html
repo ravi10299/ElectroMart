@@ -1,0 +1,94 @@
+<main class="login-page">
+  <section class="brand-panel" aria-labelledby="brand-heading">
+    <em-brand tone="light" />
+    <div class="brand-story">
+      <span class="eyebrow">YOUR EVERYDAY SHOP WORKSPACE</span>
+      <p class="hero-title" id="brand-heading">A little more clarity.<br>A lot more <em>possibility.</em></p>
+      <p>A dedicated place for your shop and the people who keep it running.</p>
+      <div class="circuit-art" aria-hidden="true">
+        <div class="circuit-orbit orbit-one"></div>
+        <div class="circuit-orbit orbit-two"></div>
+        <div class="circuit-orbit orbit-three"></div>
+        <span class="circuit-dot dot-one"></span>
+        <span class="circuit-dot dot-two"></span>
+        <div class="circuit-core">
+          <svg viewBox="0 0 72 80" fill="none"><path d="M42 5 12 45h24l-6 30L62 32H39l3-27Z" fill="currentColor" /></svg>
+        </div>
+        <span class="circuit-caption">POWERED BY YOUR PEOPLE</span>
+      </div>
+    </div>
+    <p class="brand-footer"><span></span> Electrical shop management</p>
+  </section>
+
+  <section class="login-panel" aria-labelledby="login-heading">
+    <div class="mobile-brand"><em-brand /></div>
+    <div class="login-card">
+      <div class="section-marker" aria-hidden="true">01 <span></span> STAFF ACCESS</div>
+      <h1 id="login-heading">Welcome back.</h1>
+      <p class="intro">Sign in to your ElectroMart workspace.</p>
+
+      @if (auth.state() === 'initializing') {
+        <div class="notice notice--quiet" role="status">
+          <mat-spinner diameter="18" /> Restoring your session…
+        </div>
+      }
+      @if (auth.notice() && auth.notice() !== error()) {
+        <div class="notice" role="status">{{ auth.notice() }}</div>
+      }
+      @if (error()) {
+        <div class="notice notice--error" role="alert">{{ error() }}</div>
+      }
+      @if (auth.state() === 'blocked') {
+        <div class="notice notice--error" role="alert">
+          This browser cannot coordinate sign-in safely. Open ElectroMart in a supported browser with browser session features enabled.
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="signIn()" [attr.aria-busy]="busy()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label>Username</mat-label>
+          <input matInput formControlName="username" autocomplete="username" autocapitalize="none"
+            spellcheck="false" [readonly]="disabled()" maxlength="100" />
+          @if (form.controls.username.hasError('required')) {
+            <mat-error>Enter your username.</mat-error>
+          } @else if (form.controls.username.hasError('pattern')) {
+            <mat-error>Use 3–100 letters, numbers, dots, underscores or hyphens.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Password</mat-label>
+          <input matInput formControlName="password" [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password" [readonly]="disabled()" />
+          <button mat-button matSuffix type="button" class="password-toggle"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+          <mat-error>Enter your password.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" class="submit-button" [disabled]="disabled() || needsCleanup()">
+          @if (busy()) { <mat-spinner diameter="18" /> }
+          <span>Sign in</span><span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      @if (needsCleanup()) {
+        <div class="recovery-actions">
+          <button mat-stroked-button type="button" [disabled]="disabled()" (click)="clearSession()">Sign out existing session</button>
+        </div>
+      } @else if (existingSession()) {
+        <div class="recovery-actions">
+          <button mat-stroked-button type="button" [disabled]="disabled()" (click)="resume()">Continue existing session</button>
+          <button mat-button type="button" [disabled]="disabled()" (click)="clearSession()">Sign out existing session</button>
+        </div>
+      } @else if (auth.state() === 'unavailable') {
+        <div class="recovery-actions">
+          <button mat-stroked-button type="button" [disabled]="disabled()" (click)="resume()">Try reconnecting</button>
+          <button mat-button type="button" [disabled]="disabled()" (click)="clearSession()">Sign out existing session</button>
+        </div>
+      }
+      <p class="access-help">Need access? Contact your shop administrator.</p>
+    </div>
+    <footer class="login-footer"><span>ElectroMart</span><span>Made for the working day.</span></footer>
+  </section>
+</main>

@@ -1,0 +1,41 @@
+{
+  "name": "electromart-frontend",
+  "version": "0.1.0",
+  "scripts": {
+    "start": "ng serve --host localhost --port 4200",
+    "build": "ng build",
+    "test": "ng test --watch=false",
+    "test:watch": "ng test",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json"
+  },
+  "private": true,
+  "packageManager": "npm@11.6.1",
+  "dependencies": {
+    "@angular/cdk": "21.2.14",
+    "@angular/common": "21.2.26",
+    "@angular/compiler": "21.2.26",
+    "@angular/core": "21.2.26",
+    "@angular/forms": "21.2.26",
+    "@angular/material": "21.2.14",
+    "@angular/platform-browser": "21.2.26",
+    "@angular/router": "21.2.26",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "21.2.31",
+    "@angular/cli": "21.2.31",
+    "@angular/compiler-cli": "21.2.26",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "jsdom": "28.1.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25",
+    "npm": ">=11.6.0 <12"
+  }
+}

@@ -4,7 +4,7 @@
 
 The backend implements local first-Admin provisioning and seven authentication endpoints. Password verification creates an authoritative MySQL session and two different credentials: a short-lived signed access JWT and an opaque refresh credential. Every protected request also checks current database state, so a valid signature alone does not keep a revoked session alive.
 
-This guide describes the current code. [SECURITY_DESIGN.md](SECURITY_DESIGN.md) remains the wider target, and [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) tracks controls beyond this milestone. Angular, staff-management APIs and shop business APIs are not implemented here. All unimplemented business routes remain denied, including for an authenticated Admin. For installation and upgrade commands, use [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md).
+This guide describes the current code. [SECURITY_DESIGN.md](SECURITY_DESIGN.md) remains the wider target, and [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) tracks controls beyond this milestone. The Angular client now implements login, account details and password change; section 10 maps its session handling to the server. Staff-management APIs and shop business APIs remain unavailable. All unimplemented business routes remain denied, including for an authenticated Admin. For installation and upgrade commands, use [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md).
 
 ## 1. Components and responsibilities
 
@@ -145,7 +145,7 @@ Login/refresh/logout require an exact configured Origin tuple of scheme, host an
 
 The explicit `local` profile permits HTTP cookies without Secure only with `server.address=127.0.0.1` and a configured loopback HTTP origin. The local launcher selects `http://localhost:8080`; this profile is for dummy-data development. Default/nonlocal configuration requires a configured HTTPS origin and Secure cookies. It does not provision TLS itself.
 
-**There is no cross-origin CORS support in this milestone.** Use a same-origin reverse proxy in production and an Angular development `/api` proxy when Angular is added. Configuring a different allowed Origin only changes the origin check; it does not enable browser CORS or preflight handling. Do not work around this boundary with permissive browser flags or wildcard origins.
+**There is no cross-origin CORS support in this milestone.** The implemented Angular development proxy forwards `/api/**` from `http://localhost:4200` to loopback Spring Boot. Run the backend launcher with `-BrowserOrigin 'http://localhost:4200'`; its earlier origin 8080 default is preserved. Production still requires a same-origin HTTPS reverse proxy. Configuring a different allowed Origin only changes the origin check; it does not enable browser CORS or preflight handling. Do not work around this boundary with permissive browser flags or wildcard origins.
 
 ## 8. First Admin and signing-key lifecycle
 
@@ -181,10 +181,47 @@ The current local ordinary build has passed **32 tests**: eight password-policy,
 
 The separate MySQL profile uses an explicitly disposable database named `electromart_test`. [DatabaseBootstrapIT](../backend/src/test/java/com/electromart/DatabaseBootstrapIT.java) covers migrations, constraints and runtime audit privileges. [AuthFlowIT](../backend/src/test/java/com/electromart/AuthFlowIT.java) exercises real HTTP/database login, lockout, token digests, concurrent refresh, committed reuse revocation, temporary-password restrictions, current-state revocation and concurrent bootstrap. Both integration classes are required by the [Backend CI workflow](../.github/workflows/backend-ci.yml); a passing ordinary build alone does not establish their result. Inspect the matching commit's [CI run and test counts](https://github.com/ravi10299/ElectroMart/actions) for execution evidence. The Windows job separately verifies signing-key generation/permissions and parses the PowerShell launchers.
 
-## 10. Remaining boundaries
+## 10. Implemented Angular client
 
-- Angular in-memory storage, browser auth-operation coordination, interceptor behavior and logout broadcasting are not implemented. The PowerShell smoke helper is a local verification client.
+The [frontend](../frontend/README.md) uses Angular 21, Angular Material, standalone components, reactive forms and lazy routes. `AuthService` holds account state in Angular signals and keeps access/CSRF values in private memory. It creates an internal `HttpClient` from `HttpBackend` for auth calls so those calls cannot recursively enter the refresh interceptor. Angular's default cookie-reading XSRF interceptor is disabled; the custom synchronizer header comes from the server's `/csrf` response.
+
+| Component | Source and responsibility |
+|---|---|
+| Authentication state | [AuthService](../frontend/src/app/core/auth/auth.service.ts): one startup restoration, login, refresh, current account, cleanup, logout-all and password change |
+| Browser coordination | [AuthCoordinator](../frontend/src/app/core/auth/auth-coordinator.ts): same-origin Web Lock held through auth responses; BroadcastChannel logout/account-change signals |
+| Bearer boundary | [authInterceptor](../frontend/src/app/core/auth/auth.interceptor.ts): exact-origin `/api/v1/` requests only, with a single eligible read retry |
+| Navigation | [guards](../frontend/src/app/core/auth/auth.guards.ts) and [routes](../frontend/src/app/app.routes.ts): authenticated account and forced-password navigation |
+| Forms | [login](../frontend/src/app/features/auth/login.component.ts) and [password change](../frontend/src/app/features/auth/change-password.component.ts): masked inputs, safe error messages, submit/reset and Unicode/byte validation |
+| Account workspace | [AccountComponent](../frontend/src/app/features/account/account.component.ts): actual `/me` data and session/security actions |
+
+### Login and page restoration
+
+On initial navigation the client gets CSRF and attempts one refresh. A missing or expired session leads to the login form. A successful refresh supplies access credentials in memory, then `/me` supplies the authoritative current account. Concurrent startup/guard callers share the same initialization promise and simultaneous unauthorized reads share one refresh promise.
+
+Password login acquires the browser auth lock, obtains CSRF when needed, sends the credentials and receives the HttpOnly refresh cookie. After success it discards its old CSRF value because the server invalidated that CSRF session, stores the access value in memory, and loads `/me`. A restricted account goes directly to password change. A valid existing browser session yields `409 AUTH_SESSION_EXISTS`; the screen offers explicit session continuation or sign-out before another account login.
+
+Access/CSRF values never enter localStorage, sessionStorage, IndexedDB, URLs, service-worker caches or broadcasts. Passwords are not stored in application configuration or persisted state; forms clear them after submission/destruction. The browser client contains no database credentials, signing key, sample login account or third-party script. Account names, roles, shop IDs and permissions come from `/me`; a route guard is navigation assistance, not permission enforcement.
+
+### Concurrency and error recovery
+
+`AuthCoordinator` serializes cookie-changing login/refresh/logout operations under the same browser lock. It broadcasts only event types and a cleanup-required flag, without user identities or tokens. Every logout/account-change invalidates a client generation; a late response from the previous generation cannot restore that page's authentication. A successful refresh in one tab does not broadcast a credential to another tab. Each tab obtains its own in-memory access value through the next serialized operation.
+
+This implementation requires Web Locks and BroadcastChannel on a secure browser context. When either capability is unavailable, authentication is blocked with a clear message. It does not implement the optional single-tab fallback described in the target policy. Current supported browsers can use HTTP localhost for development; LAN use requires trusted HTTPS.
+
+The interceptor matches a parsed URL's exact origin and `/api/v1/` path before attaching the bearer value. It ignores public auth routes and external requests. An eligible GET/HEAD receiving 401 can refresh and retry once; a second 401 ends the local authenticated state. It does not refresh on permission 403 or availability 503, and never automatically replays writes. A late401 for a previous access value reuses an already-renewed value instead of rotating again.
+
+Cookie requests can retry once only after `403 CSRF_INVALID`, which is known to precede server side effects. A timeout/network failure has unknown outcome and cannot trigger automatic refresh replay. The UI reports uncertainty and requires explicit session cleanup when needed. A server503 is displayed as an availability failure. Safe messages are selected from known error codes; raw HTTP bodies, request URLs and arbitrary server strings are not displayed or logged.
+
+Logout clears local access/account memory immediately and notifies other tabs. The HTTP operation then confirms server revocation and cookie expiry. If that confirmation fails, the login screen explains that server logout is unconfirmed and offers cleanup after reconnection. Logout-all and successful password change revoke all sessions through their bearer-authenticated server endpoints; password change requires a fresh login. Forced-password restoration cleans up the old cookie before requesting that login, avoiding an existing-session409 loop.
+
+### Browser verification
+
+[Frontend CI](../.github/workflows/frontend-ci.yml) runs client unit tests, production compilation, E2E type checking and dependency auditing. Browser fixture tests explicitly emulate uncommon failures; they do not prove database behavior. A separate real-backend project starts packaged Spring Boot plus disposable MySQL 8.0.40, provisions a fixture Admin through the actual maintenance command, then tests browser login, account loading, reload restoration, cross-tab logout and old-token 401. Inspect the matching commit's Actions run for execution evidence. Traces, videos and automatic screenshots are disabled for auth tests to avoid retaining request credentials or tokens.
+
+## 11. Remaining boundaries
+
+- Angular business screens, Hindi localization, POS/printing and full browser/deployment acceptance remain planned. The implemented account workspace contains no financial metrics or functioning business module links.
 - Staff creation, activation/role-management APIs, forgotten-password recovery and all shop business APIs remain unavailable. Business row ownership, field projections and transaction-level authorization must be implemented with those APIs.
 - No scheduled expiry purge for refresh/session rows is implemented. Consumed digests must remain until family expiry to recognize replay; retention cleanup must respect successor foreign keys and preserve required audit records.
-- Trusted LAN HTTPS, reverse-proxy configuration, production secret delivery, password-cost benchmarking, rate-limit tuning, multi-node limits, operational logging/alerts and dependency/security scanning require deployment work.
+- Trusted LAN HTTPS, reverse-proxy/CSP configuration, production secret delivery, password-cost benchmarking, rate-limit tuning, multi-node limits and operational logging/alerts require deployment work. Frontend npm auditing is automated; wider release scanning and the documented moderate CLI dependency advisory still need follow-up.
 - Denylist refresh, key-rotation exercises, audited recovery, encrypted backup/restore and retention procedures remain operational requirements. The current code does not establish completion of the full security checklist.

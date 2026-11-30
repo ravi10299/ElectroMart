@@ -5,6 +5,8 @@ param(
     [string]$Mode = 'run',
     [string]$DatabaseUsername = 'electromart_app',
     [string]$MigrationUsername = 'electromart_migrator',
+    [ValidateSet('http://localhost:8080', 'http://localhost:4200')]
+    [string]$BrowserOrigin = 'http://localhost:8080',
     [string]$DatabaseUrl = 'jdbc:mysql://127.0.0.1:3306/electromart_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true',
     [string]$KeyDirectory = (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ElectroMart\secrets')
 )
@@ -61,7 +63,7 @@ try {
     $locationPushed = $true
     $env:SPRING_PROFILES_ACTIVE = 'local'
     $env:ELECTROMART_AUTH_ISSUER = 'urn:electromart:local'
-    $env:ELECTROMART_ALLOWED_ORIGIN = 'http://localhost:8080'
+    $env:ELECTROMART_ALLOWED_ORIGIN = $BrowserOrigin
     $env:ELECTROMART_KEY_DIRECTORY = $keyPath
     $env:ELECTROMART_JWT_PRIVATE_KEY = Join-Path $keyPath 'private.pem'
     $env:ELECTROMART_JWT_PUBLIC_KEY = Join-Path $keyPath 'public.pem'
@@ -98,6 +100,7 @@ try {
         & $mavenCommand.Source '-Dspring-boot.run.arguments=--electromart.maintenance=migrate' spring-boot:run
     } else {
         Write-Host 'Starting the loopback-only development server at http://localhost:8080. Stop with Ctrl+C.'
+        Write-Host "Trusted browser origin: $BrowserOrigin"
         & $mavenCommand.Source spring-boot:run
     }
     if ($LASTEXITCODE -ne 0) { throw "Maven stopped with exit code $LASTEXITCODE." }

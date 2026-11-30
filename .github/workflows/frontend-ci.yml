@@ -1,0 +1,147 @@
+name: Frontend CI
+
+on:
+  push:
+    paths: ['frontend/**', 'backend/**', 'database/**', '.github/workflows/frontend-ci.yml']
+  pull_request:
+    paths: ['frontend/**', 'backend/**', 'database/**', '.github/workflows/frontend-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0.40
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-fixture-only
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: electromart_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      # These credentials belong only to this disposable CI database/browser context.
+      ELECTROMART_DB_URL: 'jdbc:mysql://127.0.0.1:3306/electromart_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true'
+      ELECTROMART_DB_USERNAME: electromart_ci
+      ELECTROMART_DB_PASSWORD: ci-app-fixture-only
+      ELECTROMART_FLYWAY_USERNAME: root
+      ELECTROMART_FLYWAY_PASSWORD: ci-root-fixture-only
+      ELECTROMART_KEY_DIRECTORY: ${{ runner.temp }}/electromart-browser-keys
+      ELECTROMART_JWT_PRIVATE_KEY: ${{ runner.temp }}/electromart-browser-keys/private.pem
+      ELECTROMART_JWT_PUBLIC_KEY: ${{ runner.temp }}/electromart-browser-keys/public.pem
+      ELECTROMART_AUTH_ISSUER: urn:electromart:browser-ci
+      ELECTROMART_ALLOWED_ORIGIN: http://localhost:4200
+      SPRING_PROFILES_ACTIVE: local
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.11.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-fund
+      - name: Frontend unit tests and production build
+        working-directory: frontend
+        run: |
+          npm test
+          npm run build
+          npm run typecheck:e2e
+          npm audit --audit-level=high
+      - name: Install the test browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests with isolated API fixtures
+        working-directory: frontend
+        env:
+          ELECTROMART_VISUAL_DIR: ${{ runner.temp }}/electromart-ui
+        run: npm run e2e -- --project chromium-mocked
+      - name: Keep credential-free fixture UI previews
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: electromart-ui-fixtures
+          path: ${{ runner.temp }}/electromart-ui/*.png
+          retention-days: 3
+          if-no-files-found: error
+      - name: Package the real backend
+        working-directory: backend
+        run: mvn -B --no-transfer-progress -DskipTests package
+      - name: Create the disposable runtime account
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          MYSQL_PWD: ci-root-fixture-only
+        run: |
+          docker exec -i -e MYSQL_PWD="$MYSQL_PWD" "$MYSQL_CONTAINER" mysql --user=root <<'SQL'
+          CREATE USER 'electromart_ci'@'%' IDENTIFIED BY 'ci-app-fixture-only';
+          SET @test_schema_grant = IF(@@GLOBAL.partial_revokes, 'electromart_test',
+              CONCAT('electromart', CHAR(92), '_test'));
+          SET @test_grant_sql = CONCAT('GRANT SELECT ON `', @test_schema_grant,
+              '`.* TO ''electromart_ci''@''%''');
+          PREPARE runtime_grant FROM @test_grant_sql;
+          EXECUTE runtime_grant;
+          DEALLOCATE PREPARE runtime_grant;
+          SQL
+      - name: Migrate and provision the browser test identity
+        working-directory: backend
+        env:
+          ELECTROMART_ADMIN_USERNAME: browser_ci
+          ELECTROMART_ADMIN_DISPLAY_NAME: Browser Test Admin
+          ELECTROMART_ADMIN_PASSWORD: CI-browser-only-passphrase-2026!
+          ELECTROMART_SHOP_CODE: BROWSER_CI
+          ELECTROMART_SHOP_NAME: Disposable CI shop
+          ELECTROMART_SHOP_ADDRESS: CI fixture
+        run: |
+          java -jar target/electromart-0.1.0-SNAPSHOT.jar --electromart.maintenance=init-key
+          java -jar target/electromart-0.1.0-SNAPSHOT.jar --electromart.maintenance=bootstrap-admin
+      - name: Grant authentication writes
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          MYSQL_PWD: ci-root-fixture-only
+        run: |
+          docker exec -i -e MYSQL_PWD="$MYSQL_PWD" "$MYSQL_CONTAINER" mysql --user=root <<'SQL'
+          GRANT UPDATE ON electromart_test.users TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.auth_sessions TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.refresh_tokens TO 'electromart_ci'@'%';
+          GRANT INSERT ON electromart_test.audit_logs TO 'electromart_ci'@'%';
+          SQL
+      - name: Start the real backend
+        working-directory: backend
+        run: |
+          java -jar target/electromart-0.1.0-SNAPSHOT.jar > "$RUNNER_TEMP/electromart-browser-backend.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/electromart-browser-backend.pid"
+          for attempt in $(seq 1 45); do
+            if curl --silent --fail http://127.0.0.1:8080/actuator/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo 'The browser-test backend did not become healthy.'
+          exit 1
+      - name: Browser login, reload and cross-tab logout against Spring and MySQL
+        working-directory: frontend
+        env:
+          ELECTROMART_E2E_REAL: '1'
+          ELECTROMART_E2E_USERNAME: browser_ci
+          ELECTROMART_E2E_PASSWORD: CI-browser-only-passphrase-2026!
+        run: npm run e2e -- --project chromium-real-backend
+      - name: Stop the backend fixture
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/electromart-browser-backend.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/electromart-browser-backend.pid")" 2>/dev/null || true
+          fi

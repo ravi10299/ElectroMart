@@ -1,6 +1,10 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([string]$BaseUrl = 'http://localhost:8080')
+param(
+    [string]$BaseUrl = 'http://localhost:8080',
+    [ValidateSet('', 'http://localhost:8080', 'http://localhost:4200')]
+    [string]$BrowserOrigin = ''
+)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $uri = [Uri]$BaseUrl
@@ -10,6 +14,7 @@ if (-not $uri.IsAbsoluteUri -or $uri.Scheme -ne 'http' -or
     throw 'Use the exact loopback HTTP origin of the local development server.'
 }
 $origin = $uri.GetLeftPart([UriPartial]::Authority)
+if ([string]::IsNullOrEmpty($BrowserOrigin)) { $BrowserOrigin = $origin }
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 $username = Read-Host 'ElectroMart Admin username (not the MySQL account)'
 $secret = Read-Host 'ElectroMart Admin password' -AsSecureString
@@ -27,7 +32,7 @@ try {
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
     $password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
     $csrf = Invoke-RestMethod -Uri "$origin/api/v1/auth/csrf" -WebSession $session
-    $headers = @{ 'Origin' = $origin; 'X-CSRF-Token' = $csrf.data.token }
+    $headers = @{ 'Origin' = $BrowserOrigin; 'X-CSRF-Token' = $csrf.data.token }
     $body = @{ username = $username; password = $password } | ConvertTo-Json -Compress
     $loginRequest = @{
         Method = 'Post'; Uri = "$origin/api/v1/auth/login"; WebSession = $session
@@ -45,7 +50,7 @@ try {
 
     # Login invalidated its CSRF context; bootstrap again before the next cookie POST.
     $csrf = Invoke-RestMethod -Uri "$origin/api/v1/auth/csrf" -WebSession $session
-    $headers = @{ 'Origin' = $origin; 'X-CSRF-Token' = $csrf.data.token }
+    $headers = @{ 'Origin' = $BrowserOrigin; 'X-CSRF-Token' = $csrf.data.token }
     $renewed = Invoke-RestMethod -Method Post -Uri "$origin/api/v1/auth/refresh" -WebSession $session -Headers $headers -ContentType 'application/json'
     $null = Invoke-RestMethod -Uri "$origin/api/v1/auth/me" -Headers @{ Authorization = "Bearer $($renewed.data.accessToken)" }
     Write-Host 'PASS: refresh succeeded and the new access token works.'
@@ -66,7 +71,7 @@ try {
     if ($signedIn -and -not $signedOut) {
         try {
             $csrf = Invoke-RestMethod -Uri "$origin/api/v1/auth/csrf" -WebSession $session
-            $cleanupHeaders = @{ 'Origin' = $origin; 'X-CSRF-Token' = $csrf.data.token }
+            $cleanupHeaders = @{ 'Origin' = $BrowserOrigin; 'X-CSRF-Token' = $csrf.data.token }
             $null = Invoke-RestMethod -Method Post -Uri "$origin/api/v1/auth/logout" -WebSession $session -Headers $cleanupHeaders -ContentType 'application/json'
         } catch {
             Write-Warning 'Server logout could not be confirmed. Retry cleanup when the backend is available.'

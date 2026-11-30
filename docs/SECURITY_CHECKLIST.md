@@ -1,6 +1,6 @@
 # ElectroMart Security Implementation and Verification Checklist
 
-**Status: authentication backend implemented; full release acceptance pending.** [Implemented authentication](AUTHENTICATION.md) covers local first-Admin provisioning, password/CSRF/JWT handling, refresh rotation, current-session authorization and revocation. The [API contract](openapi.yaml) now reconciles the seven auth routes. Business authorization, Angular and operational controls below remain incomplete; this backend milestone does not accept the full release gates.
+**Status: backend and browser authentication implemented; full release acceptance pending.** [Implemented authentication](AUTHENTICATION.md) covers local first-Admin provisioning, password/CSRF/JWT handling, refresh rotation, current-session authorization, revocation and Angular session handling. The [API contract](openapi.yaml) reconciles the seven auth routes. Business authorization, complete frontend/POS acceptance and operational controls below remain incomplete; this milestone does not accept the full release gates.
 
 ## Backend milestone evidence
 
@@ -15,7 +15,9 @@ Inspect the matching commit's [Backend CI run](https://github.com/ravi10299/Elec
 | `DatabaseBootstrapIT` | MySQL migrations, permission seeds, relationships/expiry constraints and prohibited audit deletion |
 | `AuthFlowIT` | Real HTTP/MySQL login, durable lockout, refresh concurrency/reuse, immediate revocation, password-change restriction and concurrent first Admin |
 
-Expired-token cleanup, frontend coordination, live TLS/proxy/secret provisioning, password-cost/traffic benchmarking and recovery exercises are still pending. The denylist is a finite vendored common-password screen; its documented update procedure is not an automated breach-monitoring service.
+The [frontend test suite](../frontend/README.md#verification) adds in-memory credentials, bounded read retries, CSRF recovery, cross-tab coordination, forced-password recovery and browser login/reload/logout checks. Read the exact commit's Frontend CI result: fixture browser tests and real Spring/MySQL tests are separate evidence. Browser support requires Web Locks and BroadcastChannel; the optional single-tab fallback is not implemented. The [dependency status](../frontend/README.md#dependency-status) records a moderate development-tool advisory rather than treating the audit as entirely clean.
+
+Expired-token row cleanup, live TLS/proxy/secret provisioning, password-cost/traffic benchmarking and recovery exercises are still pending. The denylist is a finite vendored common-password screen; its documented update procedure is not an automated breach-monitoring service.
 
 Every box is intentionally unchecked. An approved design, a successful Markdown review, or the presence of a test file is not evidence that a control works. Replace `Pending` with a commit/test-run reference, a redacted configuration inspection, or a dated operational result before checking an item. Never attach real passwords, tokens, private keys, or unmasked customer data as evidence.
 
