@@ -195,7 +195,7 @@ export class AuthService {
     try {
       const path = new URL(url, this.browser.origin).pathname;
       if (path === '/api/v1/storefront/categories' || path === '/api/v1/storefront/products'
-        || /^\\/api\\/v1\\/storefront\\/products\\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) return null;
+        || (path.startsWith('/api/v1/storefront/products/') && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(path.substring('/api/v1/storefront/products/'.length)))) return null;
     } catch { return null; }
     return this.access;
   }
