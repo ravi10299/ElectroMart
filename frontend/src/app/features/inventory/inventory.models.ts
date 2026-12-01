@@ -5,6 +5,7 @@ export interface StockBalance {
   readonly unitCode: string;
   readonly fractional: boolean;
   readonly active: boolean;
+  readonly recorded: boolean;
   readonly counted: boolean;
   readonly quantity: string;
   readonly version: string;
@@ -13,7 +14,9 @@ export interface StockBalance {
 export interface StockMovement {
   readonly id: string;
   readonly productId: string;
-  readonly adjustmentId: string;
+  readonly adjustmentId: string | null;
+  readonly receiptLineId: string | null;
+  readonly sourceType: 'PHYSICAL_COUNT' | 'GOODS_RECEIPT';
   readonly delta: string;
   readonly balanceAfter: string;
   readonly occurredAt: string;

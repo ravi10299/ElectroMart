@@ -103,7 +103,7 @@ export class InventoryComponent {
   select(row: StockBalance): void {
     if (this.busy() || this.pendingReview()) return;
     this.selected.set(row);
-    this.countForm.setValue({ quantity: row.counted ? row.quantity.replace(/\.0+$/, '') : '', reason: '' });
+    this.countForm.setValue({ quantity: row.recorded ? row.quantity.replace(/\.0+$/, '') : '', reason: '' });
     this.actionError.set('');
     this.loadHistory();
   }

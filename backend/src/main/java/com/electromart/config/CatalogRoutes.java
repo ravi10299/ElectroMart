@@ -15,6 +15,33 @@ public final class CatalogRoutes {
 
     public static String permission(HttpServletRequest request) {
         String requestPath = AuthBoundaryFilter.path(request);
+        if ("/api/v1/suppliers".equals(requestPath)) {
+            return switch (request.getMethod()) {
+                case "GET" -> "suppliers:read";
+                case "POST" -> "suppliers:write";
+                default -> null;
+            };
+        }
+        if (requestPath.matches("^/api/v1/suppliers/[1-9][0-9]{0,18}$")) {
+            return switch (request.getMethod()) {
+                case "GET" -> "suppliers:read";
+                case "PUT" -> "suppliers:write";
+                default -> null;
+            };
+        }
+        if (requestPath.matches("^/api/v1/suppliers/[1-9][0-9]{0,18}/deactivate$")) {
+            return "POST".equals(request.getMethod()) ? "suppliers:write" : null;
+        }
+        if ("/api/v1/purchases/receipts".equals(requestPath)) {
+            return switch (request.getMethod()) {
+                case "GET" -> "purchases:read";
+                case "POST" -> "purchases:post";
+                default -> null;
+            };
+        }
+        if (requestPath.matches("^/api/v1/purchases/receipts/[1-9][0-9]{0,18}$")) {
+            return "GET".equals(request.getMethod()) ? "purchases:read" : null;
+        }
         if ("/api/v1/inventory/balances".equals(requestPath) || "/api/v1/inventory/movements".equals(requestPath)) {
             return "GET".equals(request.getMethod()) ? "inventory:read" : null;
         }
@@ -55,6 +82,6 @@ public final class CatalogRoutes {
     public static boolean write(HttpServletRequest request) {
         if (!"POST".equals(request.getMethod()) && !"PUT".equals(request.getMethod())) return false;
         String permission = permission(request);
-        return permission != null && (permission.endsWith(":write") || permission.equals("inventory:adjust"));
+        return permission != null && (permission.endsWith(":write") || (permission.equals("inventory:adjust") || permission.equals("purchases:post")));
     }
 }

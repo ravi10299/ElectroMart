@@ -68,13 +68,17 @@ export class InventoryApi {
     if (!data || !STOCK_ID.test(data.productId) || !STOCK_VERSION.test(data.version)
       || typeof data.sku !== 'string' || typeof data.name !== 'string' || typeof data.unitCode !== 'string'
       || typeof data.fractional !== 'boolean' || typeof data.active !== 'boolean'
-      || typeof data.counted !== 'boolean' || !this.qty(data.quantity)) throw this.invalid();
+      || typeof data.recorded !== 'boolean' || typeof data.counted !== 'boolean' || !this.qty(data.quantity)) throw this.invalid();
     return data;
   }
 
   private movement(data: StockMovement): StockMovement {
     if (!data || !STOCK_ID.test(data.id) || !STOCK_ID.test(data.productId)
-      || !STOCK_ID.test(data.adjustmentId) || !this.qty(data.delta)
+      || !['PHYSICAL_COUNT','GOODS_RECEIPT'].includes(data.sourceType)
+      || (data.sourceType === 'PHYSICAL_COUNT'
+        ? !STOCK_ID.test(data.adjustmentId ?? '') || data.receiptLineId !== null
+        : data.adjustmentId !== null || !STOCK_ID.test(data.receiptLineId ?? ''))
+      || !this.qty(data.delta)
       || !this.qty(data.balanceAfter) || !this.date(data.occurredAt)
       || (data.reason !== null && typeof data.reason !== 'string')) throw this.invalid();
     return data;

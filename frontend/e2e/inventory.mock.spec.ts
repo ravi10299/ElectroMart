@@ -32,7 +32,7 @@ test('inventory: opening count, adjustment history and reload preserve confirmed
     const pageIndex = Number(url.searchParams.get('page') ?? 0);
     if (path.endsWith('/balances')) {
       const rows = [{ productId: '1', sku: 'LED-TEST', name: 'LED bulb', unitCode: 'PCS',
-        fractional: false, active: true, counted, quantity, version }];
+        fractional: false, active: true, recorded: counted, counted, quantity, version }];
       const matches = rows.filter(row => row.sku.toLowerCase().includes((url.searchParams.get('search') ?? '').toLowerCase())
         || row.name.toLowerCase().includes((url.searchParams.get('search') ?? '').toLowerCase()));
       return route.fulfill(response(200, { items: matches.slice(pageIndex*20,pageIndex*20+20),
@@ -55,7 +55,7 @@ test('inventory: opening count, adjustment history and reload preserve confirmed
       version = (BigInt(version) + 1n).toString();
       const id = String(nextId++);
       if (delta !== '0.000000') movements.unshift({
-        id, adjustmentId: id, productId: '1', delta, balanceAfter: quantity,
+        id, adjustmentId: id, receiptLineId: null, sourceType: 'PHYSICAL_COUNT', productId: '1', delta, balanceAfter: quantity,
         occurredAt: '2026-12-01T12:00:00Z', reason: body['reason'],
       });
       if (failNext) { failNext = false; return route.abort('failed'); }

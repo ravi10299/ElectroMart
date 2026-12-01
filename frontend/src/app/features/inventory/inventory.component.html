@@ -34,7 +34,7 @@
               <tr>
                 <td><strong>{{ row.name }}</strong></td>
                 <td class="code">{{ row.sku }}</td>
-                <td><strong>{{ row.counted ? row.quantity : 'Not counted' }}</strong><span class="secondary">{{ row.unitCode }}</span></td>
+                <td><strong>{{ row.recorded ? row.quantity : 'No stock recorded' }}</strong><span class="secondary">{{ row.unitCode }}</span></td>
                 <td><span class="state" [class.inactive]="!row.active">{{ row.active ? 'Active' : 'Inactive' }}</span></td>
                 <td><button mat-button type="button" [disabled]="busy() || pendingReview()" (click)="select(row)">
                   {{ canCount() && row.active ? 'View / count' : 'View history' }}</button></td>
@@ -53,7 +53,7 @@
   @if (selected(); as row) {
     <section class="panel detail-panel" aria-label="Selected product stock">
       <div class="detail-heading"><div><h2>{{ row.name }}</h2>
-        <p>SKU {{ row.sku }} · {{ row.unitCode }} · {{ row.counted ? row.quantity + ' on record' : 'No physical count recorded' }}</p></div>
+        <p>SKU {{ row.sku }} · {{ row.unitCode }} · {{ row.recorded ? row.quantity + ' on record' : 'No stock recorded' }} · {{ row.counted ? 'Physically counted' : 'Not physically counted' }}</p></div>
         @if (!pendingReview()) { <button mat-stroked-button type="button" (click)="close()" [disabled]="busy()">Close</button> }
       </div>
       @if (canCount() && row.active && !pendingReview()) {
@@ -78,9 +78,9 @@
       @else if (!history().length) { <p class="empty">No quantity-changing movements yet.</p> }
       @else {
         <div class="table-wrap" tabindex="0" role="region" aria-label="Stock movement history">
-          <table class="stock-table"><thead><tr><th>WHEN</th><th>CHANGE</th><th>BALANCE AFTER</th><th>REASON</th></tr></thead>
+          <table class="stock-table"><thead><tr><th>WHEN</th><th>SOURCE</th><th>CHANGE</th><th>BALANCE AFTER</th><th>DETAILS</th></tr></thead>
             <tbody>@for (movement of history(); track movement.id) {
-              <tr><td>{{ movement.occurredAt | date:'medium' }}</td><td class="code">{{ movement.delta }}</td>
+              <tr><td>{{ movement.occurredAt | date:'medium' }}</td><td>{{ movement.sourceType === 'GOODS_RECEIPT' ? 'Goods received' : 'Physical count' }}</td><td class="code">{{ movement.delta }}</td>
                 <td class="code">{{ movement.balanceAfter }}</td><td>{{ movement.reason ?? '—' }}</td></tr>
             }</tbody></table>
         </div>

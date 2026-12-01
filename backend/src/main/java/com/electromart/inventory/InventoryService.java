@@ -71,16 +71,17 @@ public class InventoryService {
             }
             long total=count("SELECT COUNT(*)"+PRODUCTS+where,terms.toArray());
             List<Object> args=new ArrayList<>();
-            args.add(current.shopId());args.addAll(terms);
+            args.add(current.shopId());args.add(current.shopId());args.addAll(terms);
             args.add(query.size()); args.add((long)query.page()*query.size());
-            String columns="SELECT p.id AS product_id,p.sku,p.name,u.code AS unit_code,u.fractional,p.active,(sb.id IS NOT NULL) AS counted,"
+            String columns="SELECT p.id AS product_id,p.sku,p.name,u.code AS unit_code,u.fractional,p.active,(sb.id IS NOT NULL) AS recorded,"
+                    + "EXISTS (SELECT 1 FROM stock_adjustments sc WHERE sc.shop_id=? AND sc.product_id=p.id) AS counted,"
                     + "COALESCE(sb.quantity,0) AS quantity,COALESCE(sb.version,0) AS version";
             List<Balance> values=jdbc.query(columns+PRODUCTS+
                     " LEFT JOIN stock_balances sb ON sb.product_id=p.id AND sb.shop_id=?"
                     + where+" ORDER BY p.id DESC LIMIT ? OFFSET ?",
                     (rs,n)->new Balance(rs.getString("product_id"),rs.getString("sku"),
                             rs.getString("name"),rs.getString("unit_code"),rs.getBoolean("fractional"),
-                            rs.getBoolean("active"),rs.getBoolean("counted"),qty(rs,"quantity"),rs.getString("version")),
+                            rs.getBoolean("active"),rs.getBoolean("recorded"),rs.getBoolean("counted"),qty(rs,"quantity"),rs.getString("version")),
                     args.toArray());
             return new Page<>(values,query.page(),query.size(),total);
         });
@@ -93,13 +94,24 @@ public class InventoryService {
             long total=count("SELECT COUNT(*) FROM stock_movements WHERE shop_id=? AND product_id=?",
                     current.shopId(),productId);
             List<Movement> rows=jdbc.query(
-                "SELECT m.id,m.product_id,m.adjustment_id,m.quantity_delta,m.balance_after,m.occurred_at,a.reason "
-                + "FROM stock_movements m JOIN stock_adjustments a ON a.id=m.adjustment_id "
+                "SELECT m.id,m.product_id,m.adjustment_id,m.receipt_line_id,"
+                + "m.quantity_delta,m.balance_after,m.occurred_at,a.reason AS count_reason,"
+                + "r.supplier_name,r.document_reference "
+                + "FROM stock_movements m "
+                + "LEFT JOIN stock_adjustments a ON a.id=m.adjustment_id "
+                + "LEFT JOIN goods_receipt_lines rl ON rl.id=m.receipt_line_id "
+                + "LEFT JOIN goods_receipts r ON r.id=rl.receipt_id "
                 + "WHERE m.shop_id=? AND m.product_id=? ORDER BY m.id DESC LIMIT ? OFFSET ?",
-                (rs,n)->new Movement(rs.getString("id"),rs.getString("product_id"),
-                        rs.getString("adjustment_id"),qty(rs,"quantity_delta"),qty(rs,"balance_after"),
-                        rs.getTimestamp("occurred_at").toInstant(),
-                        cashier(current)?null:rs.getString("reason")),
+                (rs,n)->{
+                    String receiptLineId=rs.getString("receipt_line_id");
+                    String source=receiptLineId==null?"PHYSICAL_COUNT":"GOODS_RECEIPT";
+                    String reason=receiptLineId==null?rs.getString("count_reason")
+                            :"Received from "+rs.getString("supplier_name")+" / "+rs.getString("document_reference");
+                    return new Movement(rs.getString("id"),rs.getString("product_id"),
+                            rs.getString("adjustment_id"),receiptLineId,source,
+                            qty(rs,"quantity_delta"),qty(rs,"balance_after"),
+                            rs.getTimestamp("occurred_at").toInstant(),cashier(current)?null:reason);
+                },
                 current.shopId(),productId,query.size(),(long)query.page()*query.size());
             return new Page<>(rows,query.page(),query.size(),total);
         });
