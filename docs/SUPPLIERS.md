@@ -37,7 +37,7 @@ Responses retain the global `success/message/data/timestamp` envelope, no-store 
 
 ## Database and reliability
 
-V6 creates `suppliers` scoped by `shop_id` with unique (shop,name) and (shop,gstin) indexes, foreign keys, active status, version, actor/timestamps and no seeded suppliers. Runtime user receives INSERT/UPDATE on suppliers only, not DELETE. Current-session authentication, permission, scoped reads/writes and a shared coordination lock run within transactions. Mutations and sanitized audit entries commit atomically. The audit summary deliberately does not duplicate contact numbers, addresses or GSTIN. No credentials, default suppliers or historic records are modified.
+V6 creates `suppliers` scoped by `shop_id` (schema preparation for future branches; this release supports one shop only) with unique (shop,name) and (shop,gstin) indexes, foreign keys, active status, version, actor/timestamps and no seeded suppliers. Runtime user receives INSERT/UPDATE on suppliers only, not DELETE. Current-session authentication, permission, scoped reads/writes and a shared coordination lock run within transactions. Mutations and sanitized audit entries commit atomically. The audit summary deliberately does not duplicate contact numbers, addresses or GSTIN. No credentials, default suppliers or historic records are modified.
 
 The frontend submits each mutation once. If the response is missing, the editor blocks retry and asks the user to inspect the latest supplier list before another action. For update conflicts, **Reload latest** replaces unsaved edits. This module does not implement purchase histories/payables yet; those will be derived from posted purchase documents once that business workflow exists.
 

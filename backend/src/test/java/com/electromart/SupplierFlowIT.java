@@ -151,18 +151,15 @@ class SupplierFlowIT {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM suppliers",Long.class)).isEqualTo(1);
     }
 
-    @Test void supplierRowsAreHiddenFromOtherShops() throws Exception {
+    @Test void singleShopIgnoresClientShopIdAndMissingSupplierIsNotFound() throws Exception {
         String token=login("supplier_admin");
-        String localId=create(token,"Local supplier",null);
-        db.update("INSERT INTO shops (code,name,address) VALUES ('OTHER_SHOP','Other Shop','Different location')");
-        long other=db.queryForObject("SELECT id FROM shops WHERE code='OTHER_SHOP'",Long.class);
-        db.update("INSERT INTO suppliers (shop_id,name,active,version,created_at,updated_at,created_by,updated_by)"
-                +" SELECT ?, 'Private supplier',TRUE,0,CURRENT_TIMESTAMP(6),CURRENT_TIMESTAMP(6),id,id FROM users"
-                +" WHERE username='supplier_admin'",other);
-        Long privateId=db.queryForObject("SELECT id FROM suppliers WHERE shop_id=?",Long.class,other);
-        statusCode(request("GET","/suppliers/"+privateId,null,token,null),404,"NOT_FOUND");
-        assertThat(data(request("GET","/suppliers",null,token,null)).path("totalElements").asInt()).isEqualTo(1);
-        assertThat(data(request("GET","/suppliers/"+localId,null,token,null)).path("name").asString())
+        String id=create(token,"Local supplier",null);
+        statusCode(request("GET","/suppliers/999999999999",null,token,null),404,"NOT_FOUND");
+        Map<String,Object> forged=new LinkedHashMap<>(input("Foreign supplier",null));
+        forged.put("shopId","999999");
+        statusCode(request("POST","/suppliers",forged,token,null),400,"INVALID_REQUEST");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM suppliers",Long.class)).isEqualTo(1);
+        assertThat(data(request("GET","/suppliers/"+id,null,token,null)).path("name").asString())
             .isEqualTo("Local supplier");
     }
 
