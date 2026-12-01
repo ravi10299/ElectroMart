@@ -111,6 +111,8 @@ jobs:
           GRANT INSERT ON electromart_test.stock_adjustments TO 'electromart_ci'@'%';
           GRANT INSERT ON electromart_test.stock_movements TO 'electromart_ci'@'%';
           GRANT INSERT, UPDATE ON electromart_test.suppliers TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.storefront_listings TO 'electromart_ci'@'%';
+          GRANT INSERT, DELETE ON electromart_test.product_images TO 'electromart_ci'@'%';
           SQL
       - name: Build, security tests and MySQL integration tests
         working-directory: backend
