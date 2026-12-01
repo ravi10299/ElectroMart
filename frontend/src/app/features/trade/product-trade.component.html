@@ -1,0 +1,103 @@
+<em-catalog-shell>
+  <a class="breadcrumb" routerLink="/catalog/products">← All products</a>
+  @if (loading()) {
+    <div class="loading" role="status"><mat-spinner diameter="24" /> Loading prices and barcodes…</div>
+  } @else if (error()) {
+    <div class="notice notice--error" role="alert">{{ error() }}</div>
+    <button mat-stroked-button (click)="load()">Try again</button>
+  } @else if (details(); as current) {
+    <div class="page-heading">
+      <div><p class="eyebrow">Prices &amp; barcodes</p><h1>{{ current.product.name }}</h1>
+        <p class="intro">Selling prices and exact barcode identifiers for this product’s base unit.</p></div>
+      <button mat-stroked-button [disabled]="busy()" (click)="load()">Refresh details</button>
+    </div>
+    <div class="product-summary">
+      <span>SKU <strong>{{ current.product.sku }}</strong></span>
+      <span>Base unit <strong>{{ current.product.baseUnitName }} ({{ current.product.baseUnitCode }})</strong></span>
+      <span>{{ current.product.categoryName }}@if (current.product.brandName) { · {{ current.product.brandName }} }</span>
+      <span class="state" [class.inactive]="!current.product.active">{{ current.product.active ? 'Active' : 'Inactive' }}</span>
+    </div>
+    @if (!current.product.active) { <div class="notice notice--quiet">This product is inactive. You can review its history and deactivate existing barcodes.</div> }
+    @if (notice()) { <div class="notice" role="status">{{ notice() }}</div> }
+    @if (pendingReview()) { <div class="notice notice--quiet" role="status">The last change may already have been saved. Review the latest {{ pendingReview() === 'prices' ? 'prices and history' : 'barcode list' }} below, then confirm your review before making another change.</div> }
+    @if (actionError()) { <div class="notice notice--error" role="alert">{{ actionError() }}</div> }
+    <section class="panel" aria-labelledby="selling-prices-heading">
+      <div class="section-heading">
+        <div><h2 id="selling-prices-heading">Selling prices</h2><p>INR per {{ current.product.baseUnitCode }}</p></div>
+        @if (canWrite()) { <button mat-flat-button [disabled]="busy() || !!pendingReview() || !current.product.active" (click)="editPrices()">Set selling prices</button> }
+      </div>
+      @if (current.currentPrice; as price) {
+        <div class="price-grid">
+          <div class="price-card primary"><p class="price-label">Retail</p><p class="amount" data-testid="retail-price"><small>INR</small> {{ price.retailPrice }}</p></div>
+          <div class="price-card"><p class="price-label">Wholesale</p>
+            @if (price.wholesalePrice !== null) { <p class="amount" data-testid="wholesale-price"><small>INR</small> {{ price.wholesalePrice }}</p> }
+            @else { <p class="amount unconfigured" data-testid="wholesale-price">Not configured</p> }
+          </div>
+        </div>
+        <div class="price-meta"><span class="basis">{{ taxBasisLabel(price.taxBasis) }}</span><span>Updated {{ price.changedAt | date:'medium' }}</span></div>
+      } @else {
+        <div class="empty"><h3>No selling prices configured</h3><p>Retail and wholesale prices have not been set for this product. A blank price is not a zero price.</p></div>
+      }
+    </section>
+    <section class="panel" aria-labelledby="barcodes-heading">
+      <div class="section-heading">
+        <div><h2 id="barcodes-heading">Barcodes</h2><p>Each active code identifies this product’s {{ current.product.baseUnitCode }} unit.</p></div>
+        <div class="section-actions">
+          @if (!cashier()) {
+            <mat-form-field appearance="outline" class="status-field"><mat-label>Barcode status</mat-label>
+              <mat-select [formControl]="barcodeStatus" (selectionChange)="loadBarcodes()"><mat-option value="all">All</mat-option><mat-option value="active">Active</mat-option><mat-option value="inactive">Inactive</mat-option></mat-select>
+            </mat-form-field>
+          }
+          @if (canWrite()) { <button mat-stroked-button [disabled]="busy() || !!pendingReview() || !current.product.active" (click)="assignBarcode()">Assign barcode</button> }
+        </div>
+      </div>
+      @if (barcodes.loading()) { <div class="loading" role="status"><mat-spinner diameter="22" /> Loading barcodes…</div> }
+      @else if (barcodes.error()) { <div class="notice notice--error" role="alert">{{ barcodes.error() }} <button mat-button (click)="loadBarcodes()">Try again</button></div> }
+      @else if (!barcodes.items().length) { <div class="empty"><h3>No barcodes to show</h3><p>@if (canWrite() && barcodeStatus.value === 'all') { Assign a code to make this product available in barcode lookup. } @else if (cashier()) { No active codes have been assigned to this product. } @else { No codes match this status. }</p></div> }
+      @else {
+        <div class="barcode-list">
+          @for (barcode of barcodes.items(); track barcode.id) {
+            <div class="barcode-row">
+              <div class="barcode-content"><span class="exact-code">{{ barcode.barcode }}</span>
+                <div class="barcode-meta"><span class="state" [class.inactive]="!barcode.active">{{ barcode.active ? 'Active' : 'Inactive' }}</span>
+                  <span>{{ barcode.generated ? 'Internal code' : 'Entered code' }}</span><span>Added {{ barcode.createdAt | date:'mediumDate' }}</span>
+                  @if (barcode.deactivatedAt) { <span>Deactivated {{ barcode.deactivatedAt | date:'mediumDate' }}</span> }
+                </div>
+              </div>
+              @if (canWrite() && barcode.active) { <button mat-button [attr.aria-label]="'Deactivate barcode ' + barcode.barcode" [disabled]="busy() || !!pendingReview()" (click)="deactivateBarcode(barcode)">Deactivate</button> }
+            </div>
+          }
+        </div>
+      }
+      @if (!barcodes.loading() && !barcodes.error()) {
+        <div class="pagination"><span>{{ barcodes.start() }}–{{ barcodes.end() }} of {{ barcodes.total() }} barcodes</span><div>
+          <button mat-button aria-label="Previous barcode page" [disabled]="barcodes.page() === 0" (click)="loadBarcodes(barcodes.page() - 1)">Previous</button><span>Page {{ barcodes.page() + 1 }}</span>
+          <button mat-button aria-label="Next barcode page" [disabled]="!barcodes.hasNext()" (click)="loadBarcodes(barcodes.page() + 1)">Next</button>
+        </div></div>
+      }
+      @if (pendingReview() === 'barcodes') { <div class="review-actions"><button mat-stroked-button [disabled]="!recoveryReady()" (click)="confirmReview()">I have checked the latest barcodes</button></div> }
+    </section>
+    @if (canWrite()) {
+      <section class="panel" aria-labelledby="price-history-heading">
+        <div class="section-heading"><div><h2 id="price-history-heading">Price history</h2><p>Latest revision first. Earlier revisions remain unchanged.</p></div></div>
+        @if (history.loading()) { <div class="loading" role="status"><mat-spinner diameter="22" /> Loading price history…</div> }
+        @else if (history.error()) { <div class="notice notice--error" role="alert">{{ history.error() }} <button mat-button (click)="loadHistory()">Try again</button></div> }
+        @else if (!history.items().length) { <div class="empty"><p>No price revisions have been recorded yet.</p></div> }
+        @else {
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Price revision history" aria-describedby="history-scroll-hint">
+            <table class="history-table"><thead><tr><th>CHANGED</th><th>RETAIL (INR)</th><th>WHOLESALE (INR)</th><th>TAX BASIS</th><th>REASON</th></tr></thead><tbody>
+              @for (revision of history.items(); track revision.id) { <tr><td class="date-cell">{{ revision.changedAt | date:'medium' }}<span class="secondary">{{ revision.changedByName }}</span></td><td class="money-cell">{{ revision.retailPrice }}</td><td class="money-cell">{{ revision.wholesalePrice ?? 'Not configured' }}</td><td>{{ taxBasisLabel(revision.taxBasis) }}</td><td class="reason-cell">{{ revision.reason }}</td></tr> }
+            </tbody></table>
+          </div>
+          <p class="scroll-hint" id="history-scroll-hint">Swipe horizontally to see all history columns. Keyboard users can focus the table and use the arrow keys.</p>
+        }
+        @if (!history.loading() && !history.error()) { <div class="pagination"><span>{{ history.start() }}–{{ history.end() }} of {{ history.total() }} revisions</span><div>
+          <button mat-button aria-label="Previous history page" [disabled]="history.page() === 0" (click)="loadHistory(history.page() - 1)">Previous</button><span>Page {{ history.page() + 1 }}</span>
+          <button mat-button aria-label="Next history page" [disabled]="!history.hasNext()" (click)="loadHistory(history.page() + 1)">Next</button>
+        </div></div> }
+        @if (pendingReview() === 'prices') { <div class="review-actions"><button mat-stroked-button [disabled]="!recoveryReady()" (click)="confirmReview()">I have checked the latest prices</button></div> }
+      </section>
+    }
+    <p class="scope-note">Prices apply to the base unit only. Tax totals, stock quantities and billing are handled in later modules.</p>
+  }
+</em-catalog-shell>

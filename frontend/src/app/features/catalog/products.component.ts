@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -20,7 +21,7 @@ import { ProductDetailsComponent } from './product-details.component';
 
 @Component({
   selector: 'em-products',
-  imports: [CatalogShellComponent, ReactiveFormsModule, MatButtonModule, MatFormFieldModule,
+  imports: [CatalogShellComponent, RouterLink, ReactiveFormsModule, MatButtonModule, MatFormFieldModule,
     MatInputModule, MatSelectModule, MatProgressSpinnerModule],
   templateUrl: './products.component.html',
   styleUrl: './catalog-page.scss',

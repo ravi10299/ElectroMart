@@ -62,13 +62,15 @@ class DatabaseBootstrapIT {
         var jdbc = new JdbcTemplate(dataSource);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class))
-                .isEqualTo(3);
+                .isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM roles", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM shops", Integer.class)).isZero();
         assertThat(jdbc.queryForList("SELECT code FROM units ORDER BY code", String.class))
                 .containsExactly("BOX", "MTR", "PCS");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM products", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM product_prices", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM product_barcodes", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT id FROM catalog_write_lock", Long.class)).isEqualTo(1L);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
@@ -132,11 +134,15 @@ class DatabaseBootstrapIT {
     }
 
     @Test
-    void runtimeAccountCannotMutateAuditHistory() throws Exception {
+    void runtimeAccountCannotMutateAuditOrPriceHistoryOrDeleteBarcodes() throws Exception {
         try (Connection connection = dataSource.getConnection()) {
-            assertThatThrownBy(() -> execute(connection, "DELETE FROM audit_logs WHERE 1 = 0"))
-                    .isInstanceOfSatisfying(SQLException.class,
-                            exception -> assertThat(exception.getErrorCode()).isEqualTo(1142));
+            for (String sql : java.util.List.of("DELETE FROM audit_logs WHERE 1 = 0",
+                    "UPDATE product_prices SET retail_amount = 1 WHERE 1 = 0",
+                    "DELETE FROM product_prices WHERE 1 = 0", "DELETE FROM product_barcodes WHERE 1 = 0")) {
+                assertThatThrownBy(() -> execute(connection, sql))
+                        .isInstanceOfSatisfying(SQLException.class,
+                                exception -> assertThat(exception.getErrorCode()).isEqualTo(1142));
+            }
         }
     }
 

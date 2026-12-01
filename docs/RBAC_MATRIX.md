@@ -1,12 +1,12 @@
 # ElectroMart Role and Permission Matrix
 
-Version 1.0 | Security design baseline | Approved roles: ADMIN, MANAGER, CASHIER
+Version 1.1 | Current auth/catalogue/trade policy and remaining design baseline | Approved roles: ADMIN, MANAGER, CASHIER
 
 References: [Security design](SECURITY_DESIGN.md), [security checklist](SECURITY_CHECKLIST.md), [SRS](SRS.md), [API design](API_DESIGN.md), [OpenAPI](openapi.yaml), [database design](DATABASE_DESIGN.md).
 
 ## 1. Status and interpretation
 
-This document specifies the target authorization policy. [Authentication](AUTHENTICATION.md) now implements login and fresh user/session/role/permission checks, while every business route remains denied. The scoped business operations below are still pending. This inventory covers the original **98 operations** at draft commit `fbc2d4638d143bb657a15fa3186ea67fae6bf41a`; the current contract additionally includes public CSRF bootstrap, for 99 total operations. The seven auth routes are implemented; a seeded permission does not implement a business endpoint or its record/field scope. The narrower policies below take precedence over remaining broad labels in the business draft until those routes are reconciled and implemented.
+This inventory maps **103 operations**. **39 are implemented**: seven [authentication](AUTHENTICATION.md), 25 [catalogue metadata](CATALOGUE.md) and seven [pricing/barcode](PRICING_AND_BARCODES.md) operations. The other **64 remain draft-denied for every role**. The role allowances for those future operations describe their target policy only; a seeded permission does not open an endpoint. Implemented routes require fresh user/session/role/permission checks, their field and record scope, and business invariants. The catalogue/trade notes below refine older broad business labels. Current API status is also recorded per operation in [OpenAPI](openapi.yaml).
 
 **Allow** means the operation is permitted only after authentication, current-session validation, shop and record scope, field restrictions and business rules pass. **Scoped** adds the cashier restrictions in section 3. **Deny** means the role has no grant. **Disabled** means the route is an unimplemented placeholder that must remain unavailable to every role at initial launch. No role can bypass posted-record immutability, stock limits, payment reconciliation or required audit records.
 
@@ -51,7 +51,7 @@ Manager purchase processing requires supplier prices and inventory carrying cost
 
 | Projection or action | Cashier policy | Manager policy |
 |---|---|---|
-| Product/barcode lookup | SKU, name, brand/category, unit conversions, configured retail/wholesale selling prices, tax/HSN and warranty terms; no supplier or purchase cost | Operational catalog and pricing data |
+| Product/barcode lookup | SKU, name, brand/category, existing base unit, current configured retail/wholesale prices, tax/HSN and warranty; no change reasons/actors, supplier or purchase cost. Extra conversions remain pending | Same safe selling projection; price history is a separate products:write operation |
 | Inventory balance/movement | Quantities, unit, occurrence time and generic movement type; no average/unit cost, monetary value, supplier, counterparty or inaccessible source-document identifiers | Operational quantities, costs and source references within shop |
 | Customer list/detail/create | Minimum billing identity/contact/address/GSTIN; selected customer's details for billing; no financial ledger, credit-limit administration, opening balance, edit or deactivate | Approved customer fields and operational balances |
 | Sale/invoice | Own sale's customer-facing items, selling prices, tax, totals and payment status; no cost or margin fields | Shop sales; no `sale_items.unit_cost`, per-line margin or aggregate profit in sale responses |
@@ -174,6 +174,7 @@ All paths are relative to `/api/v1`. Each row maps one current method/path exact
 
 | Method | Path | Required capability/mode | ADMIN | MANAGER | CASHIER | Additional rule |
 |---|---|---|---|---|---|---|
+| GET | `/auth/csrf` | `PUBLIC` | Allow | Allow | Allow | CSRF-only context; no authentication or business grant |
 | POST | `/auth/login` | `PUBLIC` | PUBLIC | PUBLIC | PUBLIC | CSRF/origin controls; active account; credential verification |
 | POST | `/auth/refresh` | `SESSION` | SESSION | SESSION | SESSION | Refresh cookie plus CSRF; current session only |
 | POST | `/auth/logout` | `SESSION` | SESSION | SESSION | SESSION | CSRF/origin; revoke known cookie family and clean up even if cookie is absent/invalid |
@@ -191,9 +192,13 @@ All paths are relative to `/api/v1`. Each row maps one current method/path exact
 | GET | `/inventory/balances` | `inventory:read` | Allow | Allow | Scoped | Quantity-only cashier projection |
 | GET | `/inventory/movements` | `inventory:read` | Allow | Allow | Scoped | Quantity-only cashier projection |
 | POST | `/inventory/adjustments` | `inventory:adjust` | Allow | Allow | Deny | Reason, ledger posting and audit; no negative stock |
-| GET | `/barcodes/lookup` | `products:read` | Allow | Allow | Scoped | Same active product projection as catalog reads |
-| POST | `/products/{id}/barcodes` | `products:write` | Allow | Allow | Deny | Preserve referenced history |
-| PUT | `/products/{id}/prices` | `products:write` | Allow | Allow | Deny | Preserve referenced history |
+| GET | `/products/{id}/selling-details` | `products:read` | Allow | Allow | Scoped | Safe current-price projection; Cashier requires active product/references |
+| PUT | `/products/{id}/prices` | `products:write` | Allow | Allow | Deny | Explicit Admin/Manager role; If-Match, active references, reason, immutable revision and audit |
+| GET | `/products/{id}/prices/history` | `products:write` | Allow | Allow | Deny | Explicit Admin/Manager role; bounded revision history; inactive product permitted |
+| GET | `/products/{id}/barcodes` | `products:read` | Allow | Allow | Scoped | Cashier active-only before count/page; active=false denied |
+| POST | `/products/{id}/barcodes` | `products:write` | Allow | Allow | Deny | Explicit Admin/Manager role; If-Match, active references, permanent global uniqueness |
+| POST | `/products/{id}/barcodes/{barcodeId}/deactivate` | `products:write` | Allow | Allow | Deny | Explicit Admin/Manager role; If-Match, reason; same-product allocation; inactive product cleanup permitted |
+| GET | `/barcodes/lookup` | `products:read` | Scoped | Scoped | Scoped | Exact identifier; active barcode/product/references required for every role |
 | POST | `/warranties/{id}/claims` | `warranties:write` | Allow | Allow | Deny | Preserve and audit history |
 | GET | `/dashboard` | `dashboard:read` | Allow | Allow | Scoped | Role-specific aggregate projection; no manager/cashier profit |
 
@@ -229,9 +234,9 @@ All paths are relative to `/api/v1`. Each row maps one current method/path exact
 
 These sensitive names are design requirements for permission seeds and field checks. They do not imply that backup, recovery or additional report endpoints exist. Scheduled backup jobs use a separate least-privilege machine identity, not an ADMIN browser token. The initial cashier projection can receive safe display configuration through its own DTO or invoice response; access to the entire `/settings` object is not a workaround for printer or language needs.
 
-The security design's proposed CSRF bootstrap route must be added to the API contract before authentication implementation. It obtains anti-CSRF state only; it does not authenticate a user or grant business capabilities. Any future exact-invoice collection/reprint lookup must have a distinct permission, bounded exact lookup, a minimal projection and tests before it can broaden cashier access to another user's sale.
+The implemented CSRF bootstrap route is included in the API contract and inventory. It obtains anti-CSRF state only; it does not authenticate a user or grant business capabilities. Any future exact-invoice collection/reprint lookup must have a distinct permission, bounded exact lookup, a minimal projection and tests before it can broaden cashier access to another user's sale.
 
-## 6. Administrative changes and privilege boundaries
+## 6. Planned administrative changes and privilege boundaries
 
 ADMIN may create users, change one assigned seeded role and deactivate users after validating the actor's current authority. Prevent removal, demotion or deactivation of the last active ADMIN. Concurrent administrative requests must serialize this invariant, not each independently count administrators and then both proceed. Audit actor, target and sanitized changed fields; revoke affected sessions through the security design's user/session locking policy.
 
@@ -246,8 +251,8 @@ A supervisor authorization, when later introduced for discounts or refunds, must
 3. Add `reports:profit` to the profit endpoint and all derived profit views. Add explicit safe response DTOs for each role, cost-bearing read and dashboard/report response. Generic `Object` schemas must not become unfiltered entity serialization.
 4. Add immutable, server-set, non-null `created_by` to sales and payments and suitable `(shop_id, created_by, date)` query indexes. The current generic nullable audit-field convention is insufficient for ownership enforcement. Legacy/unknown creators, if data later exists, are denied cashier ownership until an audited backfill identifies them.
 5. Extend idempotency records with initiating user identity and enforce same-actor replay before response reconstruction. Do not change actor identity on retries or allow actor-supplied idempotency ownership.
-6. Seed and test the exact role grants, including field capabilities; enforce one assigned active role at launch even though the logical schema permits many-to-many links. Preserve transactional last-admin protection. Implement the session and security-version requirements from the security design before user/role changes can affect access safely.
-7. Mark role mutations disabled, add the CSRF bootstrap contract, and document pending recovery/backup/override workflows. Do not expose generic routes for functionality that has no validated request schema or policy.
+6. The current seeds enforce explicit role grants and a single assignment; session/security-version checks are implemented. Extend those controls with tested last-admin protection and session revocation before enabling user/role administration.
+7. Role mutations remain disabled and the CSRF bootstrap contract is implemented. Finalize the pending recovery/backup/override workflows before enabling them. Do not expose generic routes for functionality that has no validated request schema or policy.
 8. Generate authorization tests from this inventory: unauthenticated, each role, alternate user, alternate shop, nested forbidden fields, disallowed sort/filter, aggregate/export/print leakage, stale privileges and replay after revocation. The [security checklist](SECURITY_CHECKLIST.md) records the acceptance evidence required.
 
 Once implemented, maintain this matrix, API annotations, permission seeds and authorization tests together. Newly added operations, scopes or fields are denied until explicitly mapped; changing a menu item alone never changes authority.

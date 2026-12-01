@@ -112,7 +112,7 @@ jobs:
         run: |
           java -jar target/electromart-0.1.0-SNAPSHOT.jar --electromart.maintenance=init-key
           java -jar target/electromart-0.1.0-SNAPSHOT.jar --electromart.maintenance=bootstrap-admin
-      - name: Grant authentication and catalogue writes
+      - name: Grant authentication, catalogue and trade writes
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
           MYSQL_PWD: ci-root-fixture-only
@@ -129,6 +129,8 @@ jobs:
           GRANT INSERT, UPDATE ON electromart_test.products TO 'electromart_ci'@'%';
           GRANT INSERT ON electromart_test.product_units TO 'electromart_ci'@'%';
           GRANT UPDATE ON electromart_test.catalog_write_lock TO 'electromart_ci'@'%';
+          GRANT INSERT ON electromart_test.product_prices TO 'electromart_ci'@'%';
+          GRANT INSERT, UPDATE ON electromart_test.product_barcodes TO 'electromart_ci'@'%';
           SQL
       - name: Start the real backend
         working-directory: backend
@@ -141,7 +143,7 @@ jobs:
           done
           echo 'The browser-test backend did not become healthy.'
           exit 1
-      - name: Browser authentication and catalogue against Spring and MySQL
+      - name: Browser authentication, catalogue and trade against Spring and MySQL
         working-directory: frontend
         env:
           ELECTROMART_E2E_REAL: '1'

@@ -42,6 +42,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/account/account.component').then((m) => m.AccountComponent),
   },
   {
+    path: 'catalog/products/:id/trade',
+    title: 'Prices & barcodes · ElectroMart',
+    canActivate: [cataloguePermission],
+    data: { permission: 'products:read' },
+    loadComponent: () => import('./features/trade/product-trade.component').then((m) => m.ProductTradeComponent),
+  },
+  {
+    path: 'catalog/barcode-lookup',
+    title: 'Barcode lookup · ElectroMart',
+    canActivate: [cataloguePermission],
+    data: { permission: 'products:read' },
+    loadComponent: () => import('./features/trade/barcode-lookup.component').then((m) => m.BarcodeLookupComponent),
+  },
+  {
     path: 'catalog/products',
     title: 'Products · ElectroMart',
     canActivate: [cataloguePermission],

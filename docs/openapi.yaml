@@ -2,9 +2,9 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ElectroMart API",
-    "version": "1.2.0",
-    "description": "Implemented: seven authentication operations and 25 catalogue metadata operations, 32 of the 99 documented API operations. The remaining 67 operations, including barcode assignment/lookup and prices, remain design drafts and are denied by the backend. Catalogue identifiers and versions are lossless decimal JSON strings; authentication numeric IDs are unchanged. JSON representation is valid YAML 1.2. Read CATALOGUE.md, API_DESIGN.md and the matching repository CI run for implementation and verification scope.",
-    "x-implementation-status": "auth-and-catalogue-metadata-implemented; remaining-business-draft"
+    "version": "1.3.0",
+    "description": "Implemented: seven authentication, 25 catalogue metadata and seven product pricing/barcode operations, 39 of the 103 documented API operations. The remaining 64 operations remain design drafts and are denied by the backend. Pricing uses immutable base-unit INR revisions with explicit tax basis, manual/generated identifier assignment, deactivation and exact active lookup. Catalogue/trade identifiers, versions and amounts are lossless JSON strings; authentication numeric IDs are unchanged. JSON representation is valid YAML 1.2. Read PRICING_AND_BARCODES.md, CATALOGUE.md, API_DESIGN.md and the matching repository CI run for implementation and verification scope.",
+    "x-implementation-status": "auth-catalogue-metadata-pricing-and-barcodes-implemented; remaining-business-draft"
   },
   "servers": [
     {
@@ -10087,407 +10087,319 @@
     },
     "/barcodes/lookup": {
       "get": {
-        "summary": "Lookup barcode",
+        "summary": "Look up an active exact barcode identifier",
+        "description": "Bearer credentials only. Fresh server-side authorization and must-change-password checks apply; cookies cannot authenticate this operation. Responses are no-store. Requires exactly one barcode parameter and no others. Exact case-sensitive match, preserving leading zeros. ALL roles require an active allocation, product and category/base unit/tax/optional brand. Missing/inactive/outside-scope result is 404. Returns the safe barcode/current selling-details projection and product-version ETag under a shared catalogue fence. No cost/profit, stock, history reasons or actor fields.",
         "operationId": "get_barcodes_lookup",
         "x-permission": "products:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BarcodeLookupValue"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Product pricing/barcode success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Product"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/BarcodeLookupResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError404"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/TradeError503"
           }
-        },
-        "parameters": [
-          {
-            "name": "barcode",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "x-implementation-status": "draft-denied"
+        }
       }
     },
     "/products/{id}/barcodes": {
-      "post": {
-        "summary": "Assign barcode",
-        "operationId": "post_products__id__barcodes",
-        "x-permission": "products:write",
+      "get": {
+        "summary": "List product barcode identifiers",
+        "description": "Bearer credentials only. Fresh server-side authorization and must-change-password checks apply; cookies cannot authenticate this operation. Responses are no-store. Accepts only page/size/active, each at most once, with fixed descending ID order. Admin/Manager omitted active includes active and inactive allocations, including for inactive products. Cashier requires active product/references, forces active allocation scope when active is absent/true and receives 403 for false. Scope precedes count/page; a shared catalogue fence keeps page/count/product version coherent.",
+        "operationId": "get_products__id__barcodes",
+        "x-permission": "products:read",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/TradePage"
+          },
+          {
+            "$ref": "#/components/parameters/TradeSize"
+          },
+          {
+            "$ref": "#/components/parameters/TradeActive"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Product pricing/barcode success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Object"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/BarcodePageResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError404"
           },
           "500": {
-            "description": "Error",
+            "$ref": "#/components/responses/TradeError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/TradeError503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Assign or generate a barcode identifier",
+        "description": "Bearer credentials only. Fresh server-side authorization and must-change-password checks apply; cookies cannot authenticate this operation. Responses are no-store. Requires an active product and active category/base unit/tax/optional brand, a current Admin/Manager role and products:write. The product version, mutation and audit commit atomically. If-Match is mandatory and shares the product metadata version; missing/invalid/stale values return 428/400/409. No automatic write replay. Requires mode MANUAL with an exact identifier, or GENERATE with explicit null. Preserves case and leading zeros; uniqueness permanently includes inactive identifiers. Generated values are internal EM-plus-uppercase-UUID identifiers, not issued GTIN/GS1 numbers or barcode graphics. A collision returns DUPLICATE_BARCODE, including for generated values. Returns allocation and updated product-version ETag.",
+        "operationId": "post_products__id__barcodes",
+        "x-permission": "products:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product pricing/barcode success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/BarcodeMutationResponse"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/TradeError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/TradeError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/TradeError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/TradeError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/TradeError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/TradeError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/TradeError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/TradeError428"
+          },
+          "500": {
+            "$ref": "#/components/responses/TradeError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/TradeError503"
           }
         },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
+        "x-allowed-roles": [
+          "ADMIN",
+          "MANAGER"
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "$ref": "#/components/schemas/BarcodeInput"
               }
             }
           }
-        },
-        "x-implementation-status": "draft-denied"
+        }
       }
     },
     "/products/{id}/prices": {
       "put": {
-        "summary": "Set prices",
+        "summary": "Set base-unit selling prices",
+        "description": "Bearer credentials only. Fresh server-side authorization and must-change-password checks apply; cookies cannot authenticate this operation. Responses are no-store. Requires an active product and active category/base unit/tax/optional brand, a current Admin/Manager role and products:write. The product version, mutation and audit commit atomically. If-Match is mandatory and shares the product metadata version; missing/invalid/stale values return 428/400/409. No automatic write replay. Complete INR retail/nullable-wholesale pair with explicit tax basis and reason. Every accepted PUT appends an immutable revision, including unchanged amounts; current price is the newest revision. No tax calculation or amount rounding. Returns updated selling details and product-version ETag.",
         "operationId": "put_products__id__prices",
         "x-permission": "products:write",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Product pricing/barcode success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Envelope"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/Object"
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/SellingDetailsResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/TradeError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/TradeError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/TradeError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/TradeError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/TradeError503"
           }
         },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
+        "x-allowed-roles": [
+          "ADMIN",
+          "MANAGER"
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "$ref": "#/components/schemas/PriceInput"
               }
             }
           }
-        },
-        "x-implementation-status": "draft-denied"
+        }
       }
     },
     "/warranties/{id}/claims": {
@@ -12180,6 +12092,237 @@
         ],
         "x-implementation-status": "draft-denied"
       }
+    },
+    "/products/{id}/selling-details": {
+      "get": {
+        "summary": "Read base-unit selling details",
+        "description": "Bearer credentials only. Fresh server-side authorization and must-change-password checks apply; cookies cannot authenticate this operation. Responses are no-store. Admin/Manager may inspect inactive products; Cashier requires active product/references. Server-resolved shop and base product unit only. A shared catalogue fence keeps the projection and version coherent within the transaction. No query parameters are accepted. Unconfigured price is null. The current snapshot excludes history reasons and actor details. Returns the current product-version ETag.",
+        "operationId": "get_products__id__selling_details",
+        "x-permission": "products:read",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product pricing/barcode success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellingDetailsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TradeError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/TradeError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/TradeError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/TradeError404"
+          },
+          "500": {
+            "$ref": "#/components/responses/TradeError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/TradeError503"
+          }
+        }
+      }
+    },
+    "/products/{id}/prices/history": {
+      "get": {
+        "summary": "Read selling-price revision history",
+        "description": "Bearer credentials only. Fresh server-side authorization and must-change-password checks apply; cookies cannot authenticate this operation. Responses are no-store. Requires products:write AND a current Admin/Manager role. Cashier is denied. Inactive products may be inspected. Accepts page/size only, each at most once; newest revision ID first. Revision reason and recorded actor are exposed only here. A shared catalogue fence keeps the page/count/product version coherent.",
+        "operationId": "get_products__id__prices_history",
+        "x-permission": "products:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/TradePage"
+          },
+          {
+            "$ref": "#/components/parameters/TradeSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product pricing/barcode success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceRevisionPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TradeError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/TradeError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/TradeError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/TradeError404"
+          },
+          "500": {
+            "$ref": "#/components/responses/TradeError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/TradeError503"
+          }
+        },
+        "x-allowed-roles": [
+          "ADMIN",
+          "MANAGER"
+        ]
+      }
+    },
+    "/products/{id}/barcodes/{barcodeId}/deactivate": {
+      "post": {
+        "summary": "Deactivate a product barcode identifier",
+        "description": "Bearer credentials only. Fresh server-side authorization and must-change-password checks apply; cookies cannot authenticate this operation. Responses are no-store. Requires products:write AND a current Admin/Manager role plus quoted product If-Match and a reason. Inactive products are allowed for cleanup. Allocation must belong to the product, otherwise 404. Active-to-inactive change, product version and audit commit together. Already inactive plus the current version is a 200 no-op with no new version/audit and unchanged original reason. Identifier stays reserved forever. No deletion, reassignment, reactivation or automatic write replay.",
+        "operationId": "post_products__id__barcodes__barcodeId__deactivate",
+        "x-permission": "products:write",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/TradeBarcodeId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product pricing/barcode success.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarcodeMutationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TradeError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/TradeError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/TradeError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/TradeError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/TradeError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/TradeError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/TradeError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/TradeError428"
+          },
+          "500": {
+            "$ref": "#/components/responses/TradeError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/TradeError503"
+          }
+        },
+        "x-allowed-roles": [
+          "ADMIN",
+          "MANAGER"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarcodeDeactivateInput"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12850,7 +12993,7 @@
           "active",
           "version"
         ],
-        "description": "Safe metadata projection for all permitted readers. No supplier, purchase cost, inventory cost, stock quantity, selling price or profit fields. Cashiers only receive active records. Version tracks product-owned fields only; current joined master labels can change independently. Reload references for current labels. No conditional GET/cache validation is implemented."
+        "description": "Safe metadata projection for all permitted readers. No supplier, purchase cost, inventory cost, stock quantity, selling price or profit fields. Dedicated selling-details/lookup projections expose configured selling prices separately. Cashiers only receive active records. Product version tracks metadata and accepted pricing/barcode mutations; current joined master labels can change independently. Reload references for current labels. No conditional GET/cache validation is implemented."
       },
       "CategoryInput": {
         "type": "object",
@@ -14408,6 +14551,610 @@
           "data",
           "timestamp"
         ]
+      },
+      "PriceAmountInput": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]{0,14})(?:\\.[0-9]{1,4})?$(?![\\s\\S])",
+        "maxLength": 20,
+        "description": "Nonnegative DECIMAL(19,4) amount, maximum 999999999999999.9999. JSON string only. No sign, exponent, whitespace, leading zeros other than zero, or implicit rounding.",
+        "example": "125.5000"
+      },
+      "PriceAmount": {
+        "type": "string",
+        "pattern": "^(?:0|[1-9][0-9]{0,14})\\.[0-9]{4}$(?![\\s\\S])",
+        "maxLength": 20,
+        "description": "Configured nonnegative DECIMAL(19,4) amount rendered to exactly four fractional places.",
+        "example": "125.5000"
+      },
+      "PriceTaxBasis": {
+        "type": "string",
+        "enum": [
+          "INCLUSIVE",
+          "EXCLUSIVE"
+        ],
+        "description": "Explicit meaning of both configured selling amounts. Records whether tax is included; performs no tax calculation, tax classification or invoice rounding."
+      },
+      "TradeReason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255,
+        "description": "Normalized saved change reason: 1-255 Unicode code points, no surrounding whitespace, controls or malformed Unicode."
+      },
+      "PriceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "retailPrice": {
+            "$ref": "#/components/schemas/PriceAmountInput"
+          },
+          "wholesalePrice": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})(?:\\.[0-9]{1,4})?$(?![\\s\\S])",
+            "maxLength": 20,
+            "description": "Optional wholesale tier. This property is required; explicit null means unconfigured. Otherwise follows PriceAmountInput. No ordering relative to retail is imposed.",
+            "example": "125.5000",
+            "nullable": true
+          },
+          "taxBasis": {
+            "$ref": "#/components/schemas/PriceTaxBasis"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/TradeReasonInput"
+          }
+        },
+        "required": [
+          "retailPrice",
+          "wholesalePrice",
+          "taxBasis",
+          "reason"
+        ],
+        "description": "Complete base-unit INR selling-price update. All four properties are required. Shop, unit, currency, actor, IDs, version and timestamps are server-owned. Every accepted PUT appends a revision, including unchanged amounts with a valid reason."
+      },
+      "PriceSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "productVersion": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          },
+          "retailPrice": {
+            "$ref": "#/components/schemas/PriceAmount"
+          },
+          "wholesalePrice": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})\\.[0-9]{4}$(?![\\s\\S])",
+            "maxLength": 20,
+            "description": "Configured wholesale amount with exactly four fractional places, or null when the tier is not configured.",
+            "example": "125.5000",
+            "nullable": true
+          },
+          "taxBasis": {
+            "$ref": "#/components/schemas/PriceTaxBasis"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC ISO timestamp."
+          }
+        },
+        "required": [
+          "id",
+          "productVersion",
+          "retailPrice",
+          "wholesalePrice",
+          "taxBasis",
+          "changedAt"
+        ],
+        "description": "Safe current configured selling-price projection. productVersion is the version assigned to this revision and may precede the current product version after metadata or barcode changes. Excludes reason, actor, costs and credentials."
+      },
+      "PriceRevision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "productVersion": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          },
+          "retailPrice": {
+            "$ref": "#/components/schemas/PriceAmount"
+          },
+          "wholesalePrice": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})\\.[0-9]{4}$(?![\\s\\S])",
+            "maxLength": 20,
+            "description": "Configured wholesale amount with exactly four fractional places, or null when the tier is not configured.",
+            "example": "125.5000",
+            "nullable": true
+          },
+          "taxBasis": {
+            "$ref": "#/components/schemas/PriceTaxBasis"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC ISO timestamp."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/TradeReason"
+          },
+          "changedBy": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "changedByName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "description": "Current display name of the recorded actor; the revision stores the actor ID."
+          }
+        },
+        "required": [
+          "id",
+          "productVersion",
+          "retailPrice",
+          "wholesalePrice",
+          "taxBasis",
+          "changedAt",
+          "reason",
+          "changedBy",
+          "changedByName"
+        ],
+        "description": "Admin/Manager-only immutable price revision. Amounts, tax basis, reason, time and recorded actor ID are retained. The display name is joined from the current user record."
+      },
+      "SellingDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "productUnitId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "version": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR"
+            ]
+          },
+          "currentPrice": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/CatalogId"
+              },
+              "productVersion": {
+                "$ref": "#/components/schemas/CatalogVersion"
+              },
+              "retailPrice": {
+                "$ref": "#/components/schemas/PriceAmount"
+              },
+              "wholesalePrice": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]{0,14})\\.[0-9]{4}$(?![\\s\\S])",
+                "maxLength": 20,
+                "description": "Configured wholesale amount with exactly four fractional places, or null when the tier is not configured.",
+                "example": "125.5000",
+                "nullable": true
+              },
+              "taxBasis": {
+                "$ref": "#/components/schemas/PriceTaxBasis"
+              },
+              "changedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC ISO timestamp."
+              }
+            },
+            "required": [
+              "id",
+              "productVersion",
+              "retailPrice",
+              "wholesalePrice",
+              "taxBasis",
+              "changedAt"
+            ],
+            "description": "Latest revision for the authenticated shop and server-resolved base product unit, or null before the first price save. No zero placeholder is created.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "product",
+          "productUnitId",
+          "version",
+          "currency",
+          "currentPrice"
+        ],
+        "description": "Coherent current base-unit selling details. product.version equals version. productUnitId is the server-resolved immutable base conversion row with factor 1.000000. No purchase cost, stock, profit or credential data."
+      },
+      "BarcodeValue": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$(?![\\s\\S])",
+        "description": "Exact ASCII identifier. Case and leading zeros are preserved; no trimming, numeric coercion, case normalization or barcode symbology interpretation. Uniqueness includes inactive allocations.",
+        "example": "00123-Ab/7"
+      },
+      "ManualBarcodeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "MANUAL"
+            ]
+          },
+          "barcode": {
+            "$ref": "#/components/schemas/BarcodeValue"
+          }
+        },
+        "required": [
+          "mode",
+          "barcode"
+        ],
+        "description": "Assign an exact existing identifier to the server-resolved product base unit. Both fields are required."
+      },
+      "GenerateBarcodeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "GENERATE"
+            ]
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be explicitly null in GENERATE mode."
+          }
+        },
+        "required": [
+          "mode",
+          "barcode"
+        ],
+        "description": "Generate EM followed by an uppercase UUID without hyphens: 34 ASCII characters. Internal identifier only; not an issued GTIN/GS1 number. No barcode graphic is rendered. Both fields are required."
+      },
+      "BarcodeInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ManualBarcodeInput"
+          },
+          {
+            "$ref": "#/components/schemas/GenerateBarcodeInput"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "mode",
+          "mapping": {
+            "MANUAL": "#/components/schemas/ManualBarcodeInput",
+            "GENERATE": "#/components/schemas/GenerateBarcodeInput"
+          }
+        },
+        "description": "Exactly one manual or generated assignment variant. Unknown fields and incorrect types are rejected. No shop, unit, actor, version or timestamp input."
+      },
+      "BarcodeDeactivateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/TradeReasonInput"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "description": "A reason is required even for a no-op deactivation. Existing inactive state and its original reason are retained when the current product version matches."
+      },
+      "BarcodeRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "barcode": {
+            "$ref": "#/components/schemas/BarcodeValue"
+          },
+          "generated": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC ISO timestamp."
+          },
+          "deactivatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC ISO timestamp of deactivation, or null while active.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "barcode",
+          "generated",
+          "active",
+          "createdAt",
+          "deactivatedAt"
+        ],
+        "description": "Safe barcode allocation projection. The identifier and base-unit allocation cannot be reassigned or reactivated. Actor and deactivation reason fields are not exposed."
+      },
+      "BarcodeMutation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          },
+          "barcode": {
+            "$ref": "#/components/schemas/BarcodeRecord"
+          }
+        },
+        "required": [
+          "version",
+          "barcode"
+        ],
+        "description": "Resulting product version and barcode allocation. This version is shared with metadata and pricing writes."
+      },
+      "BarcodeLookup": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "barcode": {
+            "$ref": "#/components/schemas/BarcodeRecord"
+          },
+          "sellingDetails": {
+            "$ref": "#/components/schemas/SellingDetails"
+          }
+        },
+        "required": [
+          "barcode",
+          "sellingDetails"
+        ],
+        "description": "Exact active identifier lookup for all authorized roles. Requires active allocation, product and category/base unit/tax/optional brand. Exposes current selling configuration only."
+      },
+      "PriceRevisionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/PriceRevision"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "version": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "version"
+        ],
+        "description": "Fixed descending ID order. Scope is applied before count and paging. Items/count/product version are coherent within this response; later page requests may observe later versions."
+      },
+      "BarcodePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/BarcodeRecord"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "version": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "version"
+        ],
+        "description": "Fixed descending ID order. Scope is applied before count and paging. Items/count/product version are coherent within this response; later page requests may observe later versions."
+      },
+      "SellingDetailsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SellingDetails"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "BarcodeMutationResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BarcodeMutation"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "BarcodeLookupResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BarcodeLookup"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "PriceRevisionPageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PriceRevisionPage"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "BarcodePageResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BarcodePage"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "timestamp"
+        ]
+      },
+      "TradeReasonInput": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Surrounding whitespace is stripped before the 1-255 Unicode-code-point length check. Controls and malformed Unicode are rejected. The raw input remains bounded by the 32768-byte request limit; the normalized value is retained as the change reason."
       }
     },
     "parameters": {
@@ -14472,6 +15219,57 @@
           "maxLength": 21
         },
         "example": "\"0\""
+      },
+      "TradeBarcodeId": {
+        "name": "barcodeId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/CatalogId"
+        },
+        "description": "Identifier of the barcode allocation. It must belong to the product in the path."
+      },
+      "TradePage": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "description": "Zero-based page. At most one value; unknown or duplicate query parameters are rejected."
+      },
+      "TradeSize": {
+        "name": "size",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "description": "Page size. At most one value."
+      },
+      "TradeActive": {
+        "name": "active",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean"
+        },
+        "description": "Exactly true or false, at most once. Admin/Manager omission includes both states. Cashier omission/true forces active-only; false returns 403."
+      },
+      "BarcodeLookupValue": {
+        "name": "barcode",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/BarcodeValue"
+        },
+        "description": "Exactly one barcode parameter and no others. Match is case-sensitive with leading zeros preserved. Use the HTTP client query encoder."
       }
     },
     "headers": {
@@ -14514,7 +15312,7 @@
         }
       },
       "CatalogETag": {
-        "description": "Strong quoted decimal record version for write concurrency; copy exactly into If-Match. Product versions track product-owned fields. Joined master labels may change independently; do not use this token as a cache validator/fingerprint of the full JSON. Responses are no-store and conditional GET is not implemented.",
+        "description": "Strong quoted decimal record version for write concurrency; copy exactly into If-Match. Product versions track product-owned metadata, price revisions and barcode mutations. Joined master labels may change independently; do not use this token as a cache validator/fingerprint of the full JSON. Responses are no-store and conditional GET is not implemented.",
         "schema": {
           "type": "string",
           "pattern": "^\"(?:0|[1-9][0-9]{0,18})\"$"
@@ -14906,6 +15704,216 @@
       },
       "CatalogError503": {
         "description": "CATALOG_STORE_UNAVAILABLE, or AUTH_STORE_UNAVAILABLE while checking current authorization. No mutation is accepted without available authoritative storage.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError400": {
+        "description": "INVALID_REQUEST for invalid/unknown/wrong-type input or query, invalid ID/If-Match, or INVALID_REFERENCE for inactive references on a restricted write.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError401": {
+        "description": "UNAUTHENTICATED: missing, invalid, expired or revoked bearer identity or current session.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError403": {
+        "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED: current permission/role or password-change restriction; also Cashier active=false barcode listing.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError404": {
+        "description": "NOT_FOUND: product/allocation is absent or outside the permitted active scope. Lookup always requires an active barcode, product and references, including for Admin/Manager.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError409": {
+        "description": "VERSION_CONFLICT, DUPLICATE_BARCODE or RESOURCE_INACTIVE. Reserved identifiers remain unavailable after deactivation. A generated collision is also a conflict; writes are not automatically retried.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError413": {
+        "description": "REQUEST_TOO_LARGE: body exceeds 32768 bytes, including a chunked request.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError415": {
+        "description": "UNSUPPORTED_MEDIA_TYPE: supplied write body must use application/json; charset parameters are permitted.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError428": {
+        "description": "PRECONDITION_REQUIRED: the current quoted product version is missing from If-Match.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError500": {
+        "description": "INTERNAL_ERROR: safe unexpected-failure response without implementation details.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/AuthCacheControl"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/AuthPragma"
+          },
+          "X-Correlation-Id": {
+            "$ref": "#/components/headers/AuthCorrelationId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            }
+          }
+        }
+      },
+      "TradeError503": {
+        "description": "TRADE_STORE_UNAVAILABLE or AUTH_STORE_UNAVAILABLE: unavailable persistence/authorization storage. No SQL or database details are disclosed.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/AuthCacheControl"

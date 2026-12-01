@@ -19,7 +19,7 @@ import { Product } from './catalog.models';
         <div><dt>HSN</dt><dd>{{ product.hsn || 'Not assigned' }}</dd></div>
         <div><dt>Warranty</dt><dd>{{ product.warrantyMonths ? product.warrantyMonths + ' months' : 'No warranty' }}</dd></div>
       </dl>
-      <p class="scope">Stock quantities, prices and billing are not part of this catalogue module yet.</p>
+      <p class="scope">Use Prices &amp; barcodes on the product list to view its selling details. Stock quantities and billing are still to come.</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end"><button mat-flat-button mat-dialog-close>Close details</button></mat-dialog-actions>
   `,

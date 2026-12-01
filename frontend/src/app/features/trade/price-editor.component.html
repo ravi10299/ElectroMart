@@ -1,0 +1,54 @@
+<div class="editor-heading">
+  <h2 mat-dialog-title>Set selling prices</h2>
+  <button mat-button class="close-button" aria-label="Close price form" [disabled]="busy()" (click)="close()">×</button>
+</div>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content class="editor-content">
+    <div class="product-context">
+      <strong>{{ details().product.name }}</strong>
+      <span>{{ details().product.sku }} · INR per {{ details().product.baseUnitName }} ({{ details().product.baseUnitCode }})</span>
+    </div>
+    @if (error()) { <div class="notice notice--error" role="alert">{{ error() }}</div> }
+    @if (conflict()) {
+      <div class="recovery-actions">
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="reload()">Reload latest</button>
+        <p>Reloading replaces this form with the latest saved prices. Review them before entering your change again.</p>
+      </div>
+    }
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Retail price (INR)</mat-label>
+        <input matInput formControlName="retailPrice" inputmode="decimal" autocomplete="off" maxlength="20">
+        <mat-error>Enter 0 or more, with up to 15 whole digits and 4 decimal places.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Wholesale price (optional, INR)</mat-label>
+        <input matInput formControlName="wholesalePrice" inputmode="decimal" autocomplete="off" maxlength="20">
+        <mat-error>Leave blank, or enter 0 or more with up to 4 decimal places.</mat-error>
+      </mat-form-field>
+      <p class="helper wide">Leave wholesale blank to keep that tier unconfigured. Entering 0 explicitly sets a zero price.</p>
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>Tax basis</mat-label>
+        <mat-select formControlName="taxBasis">
+          <mat-option value="INCLUSIVE">Tax included in these prices</mat-option>
+          <mat-option value="EXCLUSIVE">Tax excluded from these prices</mat-option>
+        </mat-select>
+        <mat-error>Choose whether tax is included or excluded.</mat-error>
+      </mat-form-field>
+      <p class="helper wide basis-hint">This records the price basis. No tax amount or invoice total is calculated here.</p>
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>Reason for change</mat-label>
+        <input matInput formControlName="reason" autocomplete="off" maxlength="510">
+        <mat-error>Enter a single-line reason of 1–255 characters.</mat-error>
+      </mat-form-field>
+    </div>
+    <p class="quiet-note">Each save records a new revision. Earlier prices and their reasons stay in the history.</p>
+  </mat-dialog-content>
+  <mat-dialog-actions class="editor-actions">
+    <button mat-button type="button" [disabled]="busy()" (click)="close()">{{ uncertain() ? 'Close and check latest' : 'Cancel' }}</button>
+    <button mat-flat-button type="submit" [disabled]="busy() || conflict() || uncertain() || !details().product.active || !canWrite()">
+      @if (busy()) { <mat-spinner diameter="17" /> }
+      Save prices
+    </button>
+  </mat-dialog-actions>
+</form>

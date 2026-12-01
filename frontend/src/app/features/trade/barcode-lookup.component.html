@@ -1,0 +1,34 @@
+<em-catalog-shell>
+  <div class="page-heading"><div><p class="eyebrow">Find a product</p><h1>Barcode lookup</h1><p class="intro">Find the active product and its configured selling prices from an exact barcode.</p></div></div>
+  <section class="panel lookup-panel" aria-label="Barcode search">
+    <form class="lookup-form" [formGroup]="form" (ngSubmit)="lookup()">
+      <mat-form-field appearance="outline"><mat-label>Barcode to look up</mat-label>
+        <input matInput formControlName="barcode" autocomplete="off" spellcheck="false" maxlength="100">
+        <mat-error>Use 1–100 letters, digits or . _ / -, beginning with a letter or digit.</mat-error>
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()">Look up</button>
+    </form>
+    <p class="lookup-help">Type the code, or focus the field for a scanner that enters text, then press Enter. Leading zeros and letter case must match.</p>
+  </section>
+  @if (busy()) { <div class="loading" role="status"><mat-spinner diameter="24" /> Looking up barcode…</div> }
+  @if (error()) { <div class="notice notice--error lookup-panel" role="alert">{{ error() }}</div> }
+  @if (result(); as found) {
+    <section class="panel lookup-panel" aria-label="Barcode result">
+      <div class="lookup-result">
+        <p class="lookup-code">Matched <span class="exact-code">{{ found.barcode.barcode }}</span></p>
+        <h2>{{ found.sellingDetails.product.name }}</h2>
+        <div class="product-summary"><span>SKU <strong>{{ found.sellingDetails.product.sku }}</strong></span><span>Base unit <strong>{{ found.sellingDetails.product.baseUnitName }} ({{ found.sellingDetails.product.baseUnitCode }})</strong></span></div>
+        @if (found.sellingDetails.currentPrice; as price) {
+          <div class="price-grid">
+            <div class="price-card primary"><p class="price-label">Retail · INR</p><p class="amount" data-testid="lookup-retail-price">{{ price.retailPrice }}</p></div>
+            <div class="price-card"><p class="price-label">Wholesale · INR</p><p class="amount" [class.unconfigured]="price.wholesalePrice === null" data-testid="lookup-wholesale-price">{{ price.wholesalePrice ?? 'Not configured' }}</p></div>
+          </div>
+          <div class="price-meta"><span class="basis">{{ taxBasisLabel(price.taxBasis) }}</span><span>Per {{ found.sellingDetails.product.baseUnitCode }}</span></div>
+        } @else { <div class="notice notice--quiet">No selling prices configured for this product.</div> }
+        <a mat-stroked-button [routerLink]="['/catalog/products', found.sellingDetails.product.id, 'trade']">View prices &amp; barcodes</a>
+      </div>
+    </section>
+  } @else if (!busy() && !error() && !searched()) {
+    <p class="scope-note">Only active codes attached to active products and catalogue references appear in lookup.</p>
+  }
+</em-catalog-shell>

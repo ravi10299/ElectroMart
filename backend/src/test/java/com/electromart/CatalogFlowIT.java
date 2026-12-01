@@ -75,6 +75,8 @@ class CatalogFlowIT {
     private void cleanup() {
         if (maintenance == null) return;
         maintenance.execute("DROP TRIGGER IF EXISTS catalog_audit_rejection");
+        maintenance.update("DELETE FROM product_prices");
+        maintenance.update("DELETE FROM product_barcodes");
         maintenance.update("DELETE FROM product_units");
         maintenance.update("DELETE FROM products");
         maintenance.update("DELETE FROM categories");
@@ -117,8 +119,8 @@ class CatalogFlowIT {
         assertThat(maintenance.queryForObject("SELECT created_by FROM products WHERE id=?", Long.class,
                 product.path("id").asString())).isEqualTo(admin.principal().userId());
         assertStatus(request("GET", "/products/" + product.path("id").asString(), null, admin.access(), null), 200);
-        assertStatus(request("POST", "/products/" + product.path("id").asString() + "/barcodes", Map.of(), admin.access(), null), 403);
-        assertStatus(request("PUT", "/products/" + product.path("id").asString() + "/prices", Map.of(), admin.access(), null), 403);
+        assertStatus(request("POST", "/products/" + product.path("id").asString() + "/units", Map.of(), admin.access(), null), 403);
+        assertStatus(request("PUT", "/products/" + product.path("id").asString() + "/stock", Map.of(), admin.access(), null), 403);
     }
 
     @Test void managerCanMaintainAndCashierSeesOnlySafeActiveMetadata() throws Exception {

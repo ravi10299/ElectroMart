@@ -1,10 +1,10 @@
 # ElectroMart frontend
 
-Angular 21 standalone application with Angular Material, reactive forms, lazy routes and signal-based authentication. This milestone provides the sign-in screen, the authenticated account workspace, password change and catalogue screens for products, categories, brands, units and tax rates. Prices, additional unit conversions, barcodes, inventory, billing and reporting remain planned; the workspace does not display invented shop totals.
+Angular 21 standalone application with Angular Material, reactive forms, lazy routes and signal-based authentication. This milestone provides the sign-in screen, the authenticated account workspace, password change and catalogue screens for products, categories, brands, units and tax rates. Selling-details screens add retail/wholesale prices, price history and barcode assignment/generation/deactivation; barcode lookup accepts typed or keyboard-scanner input. Additional unit conversions, inventory, billing, label printing and reporting remain planned; the workspace does not display invented shop totals.
 
 ## Run on Windows after the authentication smoke test passes
 
-The existing Admin and database setup are reused. Before starting this version for the first time, apply V3 and run the catalogue grants in [the existing-installation upgrade guide](../docs/DEVELOPMENT_SETUP.md#continue-after-authentication-is-already-working). Do not run first-Admin bootstrap again. The commands below are the regular startup steps after that one-time upgrade.
+The existing Admin and database setup are reused. Before starting this version for the first time, apply V4 and run the pricing grants in [the existing-catalogue upgrade guide](../docs/DEVELOPMENT_SETUP.md#continue-after-the-catalogue-is-already-working). Do not run first-Admin bootstrap again. The commands below are the regular startup steps after that one-time upgrade.
 
 Stop the running backend with **Ctrl+C** in its PowerShell window. From the repository root, pull the update:
 
@@ -55,7 +55,9 @@ Without `-BrowserOrigin`, both backend scripts retain their earlier `http://loca
 | Unavailable server | Clear recovery messages; no automatic retry loop or claim that an unconfirmed logout revoked the server session |
 | Catalogue lists | Products, categories, brands, units and tax rates with search, bounded pagination and active/inactive filters where permitted |
 | Catalogue writes | Admin/Manager create/edit/deactivate; version preconditions prevent stale overwrites; unknown network outcomes require checking the list before retrying |
-| Cashier catalogue | Active records and product details only; the server independently enforces scope and permissions |
+| Cashier catalogue | Active records, product details, current prices and active barcode lookup; the server independently enforces scope and permissions |
+| Selling prices | Exact decimal strings, optional wholesale tier, explicit tax basis, reason and Admin/Manager revision history |
+| Barcodes | Manual identifiers or generated internal codes, soft deactivation and exact active lookup; leading zeros and letter case preserved |
 
 Access and CSRF values remain in JavaScript memory. The refresh credential is a server-managed HttpOnly cookie. The app does not use localStorage, sessionStorage, IndexedDB, service workers, saved auth state, third-party scripts, remote fonts or analytics. Login passwords clear after every submission; password-change fields clear after success or when leaving the form. An unsuccessful password change keeps the values only in that live form for correction. Passwords are never normalized or trimmed.
 
@@ -74,6 +76,7 @@ An unconfirmed cookie request requires explicit sign-out cleanup before another 
 | `src/app/features/auth/` | Login, password change and password-form validation |
 | `src/app/features/account/` | Authenticated account workspace and catalogue entry point |
 | `src/app/features/catalog/` | Catalogue API, validation, searchable reference pickers, lists, details and edit forms |
+| `src/app/features/trade/` | Selling details, price revisions, barcode lifecycle, lookup and lossless DTO validation |
 | `src/app/app.routes.ts` | Lazy routes and authenticated/forced-password navigation |
 | `proxy.conf.json` | Development `/api/**` forwarding to loopback Spring Boot |
 | `e2e/` | Isolated browser edge cases and a separate real-backend smoke test |
@@ -90,7 +93,7 @@ npm.cmd exec playwright install chromium
 npm.cmd run e2e
 ```
 
-Unit tests exercise auth state transitions, credential boundaries, password validation and catalogue contracts/validation. The default Playwright suite uses isolated API fixtures to exercise browser error paths; it is not evidence of a real database operation. Frontend CI additionally starts the packaged Spring backend with MySQL 8.0.40, creates a disposable Admin via the maintenance command, and checks real browser login, reload restoration, cross-tab logout, rejection of the old bearer token and catalogue writes/readback through the UI. No real shop database or credentials are used by CI. Auth tracing, videos and automatic failure screenshots are disabled because captured requests could contain credentials. Separate fixture-only visual checks capture blank login forms, a disposable account screen and catalogue views at desktop/mobile sizes; these credential-free previews are kept for three days.
+Unit tests exercise auth state transitions, credential boundaries, password validation and catalogue/trade contracts and validation. The default Playwright suite uses isolated API fixtures to exercise browser error paths; it is not evidence of a real database operation. Frontend CI additionally starts the packaged Spring backend with MySQL 8.0.40, creates a disposable Admin via the maintenance command, and checks real browser login, reload restoration, cross-tab logout, rejection of the old bearer token and catalogue writes, price history and barcode lifecycle/readback through the UI. No real shop database or credentials are used by CI. Auth tracing, videos and automatic failure screenshots are disabled because captured requests could contain credentials. Separate fixture-only visual checks capture blank login forms, a disposable account screen and catalogue and trade views at desktop/mobile sizes; these credential-free previews are kept for three days.
 
 For a deliberately provisioned disposable integration environment, the real browser project requires `ELECTROMART_E2E_REAL=1`, `ELECTROMART_E2E_USERNAME` and `ELECTROMART_E2E_PASSWORD`, with the backend allowing origin 4200. Do not point it at a live shop or put passwords in terminal command history. CI supplies inert fixture values separately from runtime deployment configuration.
 

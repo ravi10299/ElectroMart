@@ -1,6 +1,6 @@
 # ElectroMart Security Implementation and Verification Checklist
 
-**Status: authentication and catalogue authorization implemented; full release acceptance pending.** [Implemented authentication](AUTHENTICATION.md) covers local first-Admin provisioning, password/CSRF/JWT handling, refresh rotation, current-session authorization, revocation and Angular session handling. The [API contract](openapi.yaml) reconciles seven auth and 25 catalogue operations. Catalogue role/scope, version and transactional audit checks are implemented. Remaining business authorization, complete frontend/POS acceptance and operational controls below remain incomplete; this milestone does not accept the full release gates.
+**Status: authentication, catalogue and trade authorization implemented; full release acceptance pending.** [Implemented authentication](AUTHENTICATION.md) covers local first-Admin provisioning, password/CSRF/JWT handling, refresh rotation, current-session authorization, revocation and Angular session handling. The [API contract](openapi.yaml) reconciles seven auth, 25 catalogue and seven pricing/barcode operations. Catalogue/trade role/scope, version and transactional audit checks are implemented. Remaining business authorization, complete frontend/POS acceptance and operational controls below remain incomplete; this milestone does not accept the full release gates.
 
 ## Backend milestone evidence
 
@@ -10,9 +10,10 @@ Inspect the matching commit's [Backend CI run](https://github.com/ravi10299/Elec
 |---|---|
 | `PasswordServiceTest` | BCrypt12, salts, exact Unicode/UTF-8 bounds, no normalization/truncation, common-password screen, ASCII usernames |
 | `JwtTokenServiceTest` | Required claims, type/algorithm/key allowlist, expiry/skew, configured transport and key validity |
-| `SecurityConfigTest` | CSRF/origin boundary, cookie-only rejection, no session authentication, safe errors, request bounds, exact catalogue permission checks and closed unimplemented routes |
+| `SecurityConfigTest` | CSRF/origin boundary, cookie-only rejection, no session authentication, safe errors, request bounds, exact catalogue/trade permission checks and closed unimplemented routes |
 | `SigningKeyToolTest` | Real RSA signing, key preservation, incomplete pairs, POSIX/Windows owner permissions and symlink handling |
-| `DatabaseBootstrapIT` | MySQL migrations, permission seeds, relationships/expiry constraints and prohibited audit deletion |
+| `DatabaseBootstrapIT` | MySQL migrations, permission seeds, relationships/expiry constraints, prohibited price-history changes and audit/barcode deletion |
+| `TradeFlowIT` | Selling-price and barcode permissions, immutable revisions, exact lookup, version conflicts, coherent reads and transactional rollback |
 | `AuthFlowIT` | Real HTTP/MySQL login, durable lockout, refresh concurrency/reuse, immediate revocation, password-change restriction and concurrent first Admin |
 | `CatalogValidationTest` / `CatalogFlowIT` | Strict catalogue inputs, role/scope filtering, optimistic versions, duplicate/reference constraints, base-unit invariants, concurrent writes and transactional audit |
 

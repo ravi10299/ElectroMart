@@ -1,14 +1,16 @@
 # ElectroMart catalogue metadata
 
-This milestone adds working catalogue management to the authenticated Angular application: products, categories, brands, units and tax rates. Each resource has list, detail, create, update and deactivate operations. Together with the seven authentication operations, **32 of the 99 documented API operations are implemented**; the remaining 67 remain denied by the backend.
+This milestone adds working catalogue management to the authenticated Angular application: products, categories, brands, units and tax rates. Each resource has list, detail, create, update and deactivate operations. This metadata milestone supplies 25 operations. Together with seven authentication and seven [pricing/barcode operations](PRICING_AND_BARCODES.md), **39 of 103 documented operations are implemented**; the remaining 64 remain denied by the backend.
 
-The catalogue records product identity and classification. Prices, purchase costs, barcodes, additional unit conversions, opening stock, inventory movements, purchases, billing and invoice tax calculation are later increments. This is the metadata portion of SRS FR-03, not the completion of the full product, inventory or billing requirements. In particular, creating a product does not create stock or make it ready for billing.
+The catalogue records product identity and classification. Base-unit selling prices and barcodes are now provided by the separate [pricing/barcode increment](PRICING_AND_BARCODES.md). Purchase costs, additional unit conversions, opening stock, inventory movements, purchases, billing and invoice tax calculation remain later increments. This is the metadata portion of SRS FR-03, not the completion of the full product, inventory or billing requirements. In particular, creating a product does not create stock or make it ready for billing.
 
 The source contract is in [openapi.yaml](openapi.yaml), with the full endpoint inventory in [API_DESIGN.md](API_DESIGN.md). Authentication continues to use the design described in [AUTHENTICATION.md](AUTHENTICATION.md); the existing Admin account, database passwords and signing keys are reused.
 
 ## Upgrade an existing Windows development installation
 
 These steps assume the earlier backend and Angular authentication milestone is already installed. Keep the existing MySQL database and accounts. Stop the running backend and Angular development processes with `Ctrl+C` before updating.
+
+For an installation that already has V3 and a working catalogue, use the [V4 upgrade steps](DEVELOPMENT_SETUP.md#continue-after-the-catalogue-is-already-working). The original catalogue steps below describe its V3 dependency; the current migration command also applies later pending migrations.
 
 ### 1. Pull the code and apply V3
 
@@ -22,11 +24,11 @@ Set-Location .\backend
 .\scripts\start-local.ps1 -Mode migrate
 ```
 
-Enter the saved passwords for `electromart_app` and `electromart_migrator` at their local prompts. The maintenance command applies Flyway migration `V3__catalogue_metadata.sql` and exits; it does not start the HTTP server. V1 and V2 are unchanged. The previously created Admin account and authentication sessions are retained.
+Enter the saved passwords for `electromart_app` and `electromart_migrator` at their local prompts. The maintenance command applies pending Flyway migrations, including `V3__catalogue_metadata.sql` and V4, and exits; it does not start the HTTP server. V1 and V2 are unchanged. The previously created Admin account and authentication sessions are retained.
 
 ### 2. Enable the narrowly scoped catalogue writes
 
-V3 must exist before these table grants can be applied. Open the local MySQL client as the database administrator:
+V3 and V4 must exist before their respective table grants can be applied. Open the local MySQL client as the database administrator:
 
 ```powershell
 mysql -u root -p
@@ -42,7 +44,7 @@ ORDER BY installed_rank;
 EXIT;
 ```
 
-Use the MySQL root password only at the local MySQL prompt. The grant script does not change any password. It gives the runtime account `INSERT, UPDATE` on the five mutable catalogue master tables, `INSERT` on `product_units`, and table-level `UPDATE` on `catalog_write_lock`. Existing schema `SELECT` and append-only audit grants remain in use. There is no new runtime permission to delete catalogue records, modify shops or roles, change audit history, or execute DDL.
+Use the MySQL root password only at the local MySQL prompt. The grant script does not change any password. It gives the runtime account `INSERT, UPDATE` on the five mutable catalogue master tables, `INSERT` on `product_units`, and table-level `UPDATE` on `catalog_write_lock`. The pricing grant script separately adds INSERT-only price revisions and INSERT/UPDATE barcode allocations. Existing schema `SELECT` and append-only audit grants remain in use. There is no new runtime permission to delete catalogue records, modify shops or roles, change audit history, or execute DDL.
 
 `catalog_write_lock` contains only the fixed primary-key column `id = 1`. The table-level `UPDATE` grant permits the service's MySQL `SELECT ... FOR UPDATE` coordination read. The service does not change the singleton value. This keeps the shop table read-only while allowing catalogue changes and their reference checks to be serialized.
 
@@ -81,7 +83,7 @@ The account screen links to the catalogue, and the catalogue header links back t
 
 For a new catalogue, create a category, optionally create a brand, choose an appropriate unit, and create the required tax-rate record before adding the product. The migration provides `PCS` (Pieces, whole units), `MTR` (Metre, fractional quantities) and `BOX` (Box, whole units). It does not assume any conversion between them and does not seed products or tax rates. Enter tax metadata from the shop's confirmed requirements; the application does not determine a product's legal tax treatment.
 
-On **Products**, choose **Add**, enter the SKU and name, select the category, optional brand, base unit and tax rate, enter warranty months, and save. HSN may be left empty. Reference pickers search active master records. The base unit becomes read-only after creation. The product form does not ask for stock, opening balances or prices.
+On **Products**, choose **Add**, enter the SKU and name, select the category, optional brand, base unit and tax rate, enter warranty months, and save. HSN may be left empty. Reference pickers search active master records. The base unit becomes read-only after creation. The product form does not ask for stock, opening balances or prices. Open **Prices & barcodes** beneath a product name to manage its selling configuration separately.
 
 Each resource page supports search, status filtering and pagination. Admin and Manager can add, edit and deactivate records. Cashier sees an active, read-only catalogue. Editing uses the version originally loaded by the screen. If another user saves first, the application reports a conflict and offers **Reload latest**; it does not silently overwrite or automatically replay the write. Deactivation requires an explicit confirmation in the screen and retains the record in history.
 

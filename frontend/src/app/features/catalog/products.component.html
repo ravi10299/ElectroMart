@@ -26,7 +26,8 @@
         <div class="table-wrap" tabindex="0" role="region" aria-label="Product table" aria-describedby="product-table-scroll-hint"><table class="product-table"><caption class="sr-only">Product catalogue</caption>
           <thead><tr><th>PRODUCT</th><th>SKU</th><th class="desktop-only">BRAND</th><th>BASE UNIT</th><th class="desktop-only">TAX</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
           <tbody>@for (record of list.items(); track record.id) { <tr>
-            <td><strong>{{ record.name }}</strong><span class="secondary">{{ record.categoryName }}</span></td>
+            <td><strong>{{ record.name }}</strong><span class="secondary">{{ record.categoryName }}</span>
+              <a class="trade-link" [routerLink]="['/catalog/products', record.id, 'trade']" [attr.aria-label]="'Prices & barcodes for ' + record.name">Prices &amp; barcodes</a></td>
             <td class="code">{{ record.sku }}</td><td class="desktop-only">{{ record.brandName || '—' }}</td>
             <td>{{ record.baseUnitCode }}<span class="secondary">{{ record.fractional ? 'Fractional' : 'Whole numbers' }}</span></td>
             <td class="desktop-only">{{ record.taxRate }}%</td>
@@ -40,6 +41,6 @@
         <div><button mat-button type="button" [disabled]="list.loading() || list.page() === 0" (click)="load(list.page()-1)">Previous</button><span>Page {{ list.page()+1 }}</span>
           <button mat-button type="button" [disabled]="list.loading() || !list.hasNext()" (click)="load(list.page()+1)">Next</button></div></div>
     </section>
-    <p class="scope-note">Catalogue details only. Stock quantities, prices, extra unit conversions and billing are not available in this module yet.</p>
+    <p class="scope-note">Open a product’s Prices &amp; barcodes to configure its selling details. Stock quantities, extra unit conversions and billing are still to come.</p>
   }
 </em-catalog-shell>

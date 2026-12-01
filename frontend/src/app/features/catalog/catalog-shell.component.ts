@@ -38,6 +38,7 @@ export class CatalogShellComponent {
   readonly auth = inject(AuthService);
   readonly links = [
     { path: '/catalog/products', label: 'Products', permission: 'products:read' },
+    { path: '/catalog/barcode-lookup', label: 'Barcode lookup', permission: 'products:read' },
     { path: '/catalog/categories', label: 'Categories', permission: 'categories:read' },
     { path: '/catalog/brands', label: 'Brands', permission: 'brands:read' },
     { path: '/catalog/units', label: 'Units', permission: 'units:read' },

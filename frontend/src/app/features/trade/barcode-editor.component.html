@@ -1,0 +1,45 @@
+<div class="editor-heading">
+  <h2 mat-dialog-title>Assign barcode</h2>
+  <button mat-button class="close-button" aria-label="Close barcode form" [disabled]="busy()" (click)="close()">×</button>
+</div>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content class="editor-content">
+    <div class="product-context">
+      <strong>{{ details().product.name }}</strong>
+      <span>{{ details().product.sku }} · {{ details().product.baseUnitName }} ({{ details().product.baseUnitCode }})</span>
+    </div>
+    @if (error()) { <div class="notice notice--error" role="alert">{{ error() }}</div> }
+    @if (conflict()) {
+      <div class="recovery-actions">
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="reload()">Reload latest</button>
+        <p>Your entered code stays in the form. Review the product before assigning it again.</p>
+      </div>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>Assignment method</mat-label>
+      <mat-select formControlName="mode">
+        <mat-option value="MANUAL">Enter an existing barcode</mat-option>
+        <mat-option value="GENERATE">Generate an internal code</mat-option>
+      </mat-select>
+    </mat-form-field>
+    @if (form.controls.mode.value === 'MANUAL') {
+      <mat-form-field appearance="outline">
+        <mat-label>Barcode</mat-label>
+        <input matInput formControlName="barcode" autocomplete="off" spellcheck="false" maxlength="100">
+        <mat-error>Use 1–100 letters, digits or . _ / -, beginning with a letter or digit.</mat-error>
+      </mat-form-field>
+      <p class="helper">Enter the exact code. Leading zeros and uppercase or lowercase letters are preserved.</p>
+    } @else {
+      <div class="notice notice--quiet">ElectroMart will create a unique internal identifier beginning with EM.</div>
+      <p class="helper">This creates an identifier for lookup. It does not issue a GTIN/GS1 number or print a barcode label.</p>
+    }
+    <p class="quiet-note">This code will identify one base unit of this product. Assigned codes stay reserved even after deactivation.</p>
+  </mat-dialog-content>
+  <mat-dialog-actions class="editor-actions">
+    <button mat-button type="button" [disabled]="busy()" (click)="close()">{{ uncertain() ? 'Close and check latest' : 'Cancel' }}</button>
+    <button mat-flat-button type="submit" [disabled]="busy() || conflict() || uncertain() || !details().product.active || !canWrite()">
+      @if (busy()) { <mat-spinner diameter="17" /> }
+      {{ form.controls.mode.value === 'GENERATE' ? 'Generate and assign' : 'Assign barcode' }}
+    </button>
+  </mat-dialog-actions>
+</form>

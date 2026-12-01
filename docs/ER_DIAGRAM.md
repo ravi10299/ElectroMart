@@ -1,5 +1,5 @@
 # ElectroMart ER Diagram
-The identity and catalogue metadata sections reflect Flyway V1–V3. Other sections describe the earlier 41-table logical business baseline and remain implementation targets. The security extension adds `auth_sessions`; V3 also adds the singleton `catalog_write_lock`, which has no relationship edges. See [database dictionary](DATABASE_DESIGN.md), [catalogue behavior](CATALOGUE.md) and [local setup](DEVELOPMENT_SETUP.md). Most child FKs reference parent id; token/session links also use composite keys as stated below. Nullable links have an optional parent. Audit metadata links are omitted for readability.
+The identity, catalogue metadata and pricing/barcode sections reflect Flyway V1–V4. Other sections describe the earlier 41-table logical business baseline and remain implementation targets. The security extension adds `auth_sessions`; V3 also adds the singleton `catalog_write_lock`, which has no relationship edges. See [database dictionary](DATABASE_DESIGN.md), [catalogue behavior](CATALOGUE.md) and [local setup](DEVELOPMENT_SETUP.md). Most child FKs reference parent id; token/session links also use composite keys as stated below. Nullable links have an optional parent. Audit metadata links are omitted for readability.
 
 ## Identity
 ```mermaid
@@ -28,9 +28,9 @@ products ||--o{ product_units : product_id
 units ||--o{ product_units : unit_id
 ```
 
-V3 creates one base `product_units` row with factor `1.000000` for each new product. The product base unit is immutable. Other conversions and the following price/barcode relationships require later migrations and APIs.
+V3 creates one base `product_units` row with factor `1.000000` for each new product. The product base unit is immutable. Other conversions require later migrations/APIs. V4 adds the price/barcode relationships below for the base unit only.
 
-## Planned catalogue extensions
+## Implemented selling prices and barcode allocations
 
 ```mermaid
 erDiagram
@@ -38,6 +38,8 @@ product_units ||--o{ product_barcodes : product_unit_id
 shops ||--o{ product_prices : shop_id
 product_units ||--o{ product_prices : product_unit_id
 ```
+
+Price rows are immutable snapshots of both selling tiers, tax basis, reason and product version, scoped to the trusted shop; the highest revision id is current. Barcode codes are globally unique even when inactive and are never reassigned. Both mutations update the product aggregate version and audit atomically. See [pricing and barcodes](PRICING_AND_BARCODES.md).
 
 ## Inventory
 ```mermaid

@@ -15,6 +15,7 @@ table th:first-child, table td:first-child { min-width: 180px; }
 th { padding: 14px 20px; background: #f7f8fb; color: #637087; font-size: 10px; letter-spacing: .6px; font-weight: 650; white-space: nowrap; }
 td { padding: 18px 20px; border-top: 1px solid var(--em-line); vertical-align: middle; }td strong { font-weight: 600; }
 .secondary { display: block; margin-top: 4px; font-size: 11px; color: var(--em-muted); }.code { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.trade-link { display: inline-block; margin-top: 8px; color: var(--em-primary); font-size: 12px; text-underline-offset: 3px; }
 .state { display: inline-flex; padding: 5px 8px; border-radius: 5px; background: #edf5ef; color: #396547; font-size: 10px; font-weight: 600; }
 .state.inactive { background: #f0f1f4; color: #626d80; }.row-actions { white-space: nowrap; }.row-actions button { font-size: 12px; min-width: 0; padding: 0 10px; }
 .empty { text-align: center; padding: 54px 24px; color: var(--em-muted); }.empty h2 { color: var(--em-ink); font-size: 20px; margin: 0 0 10px; }.empty p { font-size: 13px; line-height: 1.7; margin: 0 auto; max-width: 520px; }.empty button { margin-top: 20px; }

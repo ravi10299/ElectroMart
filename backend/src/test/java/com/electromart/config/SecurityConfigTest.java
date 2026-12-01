@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -37,6 +38,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
 import com.electromart.auth.AuthFailure;
@@ -246,6 +248,59 @@ class SecurityConfigTest {
         verifyNoInteractions(operations, tokens);
     }
 
+    @Test void tradeRoutesHaveExactReadAndWritePermissionBoundaries() throws Exception {
+        when(tokens.authenticate(decoded)).thenReturn(new AuthPrincipal(1, "test_admin", "Test Admin", 1, "ADMIN",
+                List.of("products:read"), false, 0, principal.sessionId(), principal.sessionExpiresAt()));
+        for (String route : List.of("/products/1/selling-details", "/products/1/barcodes", "/barcodes/lookup")) {
+            mvc.perform(get("/api/v1" + route).header("Authorization", "Bearer test-access"))
+                    .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
+            mvc.perform(get("/api/v1" + route).cookie(new Cookie("refresh_token", "fixture-refresh")))
+                    .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(get("/api/v1/products/1/prices/history").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/products/1/prices").header("Authorization", "Bearer test-access")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        when(tokens.authenticate(decoded)).thenReturn(new AuthPrincipal(1, "test_admin", "Test Admin", 1, "ADMIN",
+                List.of("products:read", "products:write"), false, 0, principal.sessionId(), principal.sessionExpiresAt()));
+        mvc.perform(get("/api/v1/products/1/prices/history").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isOk());
+        var priceWrite = mvc.perform(put("/api/v1/products/1/prices").header("Authorization", "Bearer test-access")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(priceWrite.getRequest().getSession(false)).isNull();
+        for (String route : List.of("/products/1/barcodes", "/products/1/barcodes/2/deactivate")) {
+            mvc.perform(post("/api/v1" + route).header("Authorization", "Bearer test-access")
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isOk());
+            mvc.perform(post("/api/v1" + route).cookie(new Cookie("refresh_token", "fixture-refresh"))
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isUnauthorized());
+        }
+        for (String route : List.of("/products/1/prices", "/products/1/barcodes/2", "/products/1/selling-details/extra",
+                "/products/01/selling-details", "/barcodes/lookup/extra")) {
+            mvc.perform(get("/api/v1" + route).header("Authorization", "Bearer test-access"))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/api/v1/products/1/prices").header("Authorization", "Bearer test-access"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test void allTradeWritesShareJsonAndBodyLimitsBeforeAuthentication() throws Exception {
+        mvc.perform(put("/api/v1/products/1/prices").contentType(MediaType.APPLICATION_JSON).content("x".repeat(32769)))
+                .andExpect(status().isPayloadTooLarge());
+        for (String route : List.of("/products/1/barcodes", "/products/1/barcodes/2/deactivate")) {
+            mvc.perform(post("/api/v1" + route).contentType(MediaType.APPLICATION_JSON).content("x".repeat(32769)))
+                    .andExpect(status().isPayloadTooLarge());
+            mvc.perform(post("/api/v1" + route).contentType("text/plain").content("{}"))
+                    .andExpect(status().isUnsupportedMediaType());
+        }
+        mvc.perform(put("/api/v1/products/1/prices").contentType("text/plain").content("{}"))
+                .andExpect(status().isUnsupportedMediaType());
+        verifyNoInteractions(operations, tokens);
+    }
+
     private CsrfContext csrf() throws Exception {
         var result = mvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.headerName").value("X-CSRF-Token"))
@@ -260,5 +315,11 @@ class SecurityConfigTest {
         @GetMapping("/actuator/health") Map<String, String> health() { return Map.of("status", "UP"); }
         @GetMapping("/api/v1/products") Map<String, String> business() { return Map.of("probe", "catalogue permission required"); }
         @PostMapping("/api/v1/categories") Map<String, String> catalogueWrite() { return Map.of("probe", "permission checked"); }
+        @GetMapping({"/api/v1/products/{id}/selling-details", "/api/v1/products/{id}/barcodes",
+                "/api/v1/products/{id}/prices/history", "/api/v1/barcodes/lookup"})
+        Map<String, String> tradeRead() { return Map.of("probe", "trade read permission checked"); }
+        @PutMapping("/api/v1/products/{id}/prices") Map<String, String> priceWrite() { return Map.of("probe", "trade write permission checked"); }
+        @PostMapping({"/api/v1/products/{id}/barcodes", "/api/v1/products/{id}/barcodes/{barcodeId}/deactivate"})
+        Map<String, String> barcodeWrite() { return Map.of("probe", "trade write permission checked"); }
     }
 }

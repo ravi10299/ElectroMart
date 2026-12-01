@@ -1,0 +1,8 @@
+@use '../catalog/editor-dialog';
+
+.product-context { margin: 0 0 20px; padding: 13px 15px; border: 1px solid var(--em-line); border-radius: 9px; background: #f7f8fb; }
+.product-context strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.product-context span { display: block; font-size: 12px; color: var(--em-muted); margin-top: 5px; overflow-wrap: anywhere; }
+.exact-code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; overflow-wrap: anywhere; }
+.basis-hint { margin-top: -12px; }
+.quiet-note { margin: 0; color: var(--em-muted); font-size: 11px; line-height: 1.7; }
