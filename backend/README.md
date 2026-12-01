@@ -1,5 +1,7 @@
 # ElectroMart backend
 
+Supplier directory V6 adds five Admin/Manager-only supplier routes (list/detail/create/edit/deactivate) with shop scope, version checks and atomic audit. Purchase posting and supplier payables remain pending; see [SUPPLIERS](../docs/SUPPLIERS.md).
+
 Inventory V5 supports stock balance reads, movement history and idempotent physical-count posting, with server-side roles and audit. Purchases, sales and valuation remain unimplemented; see [Inventory](../docs/INVENTORY.md).
 
 Java 21 / Spring Boot 4.2.0 / Maven / MySQL / Flyway. Maven coordinates: `com.electromart:electromart:0.1.0-SNAPSHOT`; application package: `com.electromart`.

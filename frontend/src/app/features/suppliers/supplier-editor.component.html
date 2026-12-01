@@ -1,0 +1,42 @@
+<div class="editor-heading">
+  <h2 mat-dialog-title>{{ record() ? 'Edit supplier' : 'New supplier' }}</h2>
+  <button mat-button type="button" class="close-button" (click)="close()" [disabled]="busy()" aria-label="Close form">×</button>
+</div>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content class="editor-content">
+    <p class="helper">Add supplier contact details for future purchase invoices. GSTIN is optional. Enter it only if verified.</p>
+    @if (error()) { <p class="notice notice--error" role="alert">{{ error() }}</p> }
+    @if (conflict()) { <div class="recovery-actions">
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="reload()">Reload latest</button>
+      <p>Reloading will replace your unsaved changes.</p>
+    </div> }
+    <div class="form-grid">
+      <mat-form-field class="wide" appearance="outline"><mat-label>Supplier name</mat-label>
+        <input matInput formControlName="name" maxlength="200" autocomplete="off" />
+        @if (form.controls.name.invalid) { <mat-error>Enter a supplier name (1–200 characters).</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Phone (optional)</mat-label>
+        <input matInput formControlName="phone" maxlength="30" autocomplete="off" inputmode="tel" />
+        @if (form.controls.phone.invalid) { <mat-error>Phone must fit within 30 characters.</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>GSTIN (optional)</mat-label>
+        <input matInput formControlName="gstin" maxlength="15" autocomplete="off" />
+        @if (form.controls.gstin.invalid) { <mat-error>GSTIN must fit within 15 characters.</mat-error> }
+      </mat-form-field>
+      <mat-form-field class="wide" appearance="outline"><mat-label>Address (optional)</mat-label>
+        <textarea matInput formControlName="address" rows="3" maxlength="500"></textarea>
+        @if (form.controls.address.invalid) { <mat-error>Address must fit within 500 characters.</mat-error> }
+      </mat-form-field>
+    </div>
+    @if (!phoneValid()) { <p role="alert" class="error-line">Phone should contain at least six digits and use only standard phone characters.</p> }
+    @if (!gstinValid()) { <p role="alert" class="error-line">Enter a correctly structured 15-character GSTIN or leave it blank.</p> }
+  </mat-dialog-content>
+  <div class="editor-actions">
+    <button mat-button type="button" (click)="close()" [disabled]="busy()">
+      {{ uncertain() ? 'Close and check suppliers' : 'Cancel' }}</button>
+    <button mat-flat-button type="submit"
+      [disabled]="busy() || conflict() || uncertain() || record()?.active === false || !phoneValid() || !gstinValid()">
+      @if (busy()) { <mat-spinner diameter="16" /> }
+      {{ record() ? 'Save changes' : 'Create supplier' }}</button>
+  </div>
+</form>

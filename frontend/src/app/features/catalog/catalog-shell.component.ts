@@ -21,7 +21,7 @@ import { BrandComponent } from '../shared/brand.component';
         }
       </nav>
       <ng-content />
-      <footer>ElectroMart · Product catalogue <span>Shop {{ auth.user()?.shopId }}</span></footer>
+      <footer>ElectroMart · Shop workspace <span>Shop {{ auth.user()?.shopId }}</span></footer>
     </main>
   `,
   styles: `
@@ -39,6 +39,7 @@ export class CatalogShellComponent {
   readonly links = [
     { path: '/catalog/products', label: 'Products', permission: 'products:read' },
     { path: '/inventory', label: 'Inventory', permission: 'inventory:read' },
+    { path: '/suppliers', label: 'Suppliers', permission: 'suppliers:read' },
     { path: '/catalog/barcode-lookup', label: 'Barcode lookup', permission: 'products:read' },
     { path: '/catalog/categories', label: 'Categories', permission: 'categories:read' },
     { path: '/catalog/brands', label: 'Brands', permission: 'brands:read' },

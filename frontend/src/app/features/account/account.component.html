@@ -82,6 +82,14 @@
           <a mat-flat-button routerLink="/inventory">Open inventory</a>
         </section>
       }
+      @if (user.permissions.includes('suppliers:read')) {
+        <section class="next-panel" aria-labelledby="supplier-heading">
+          <div class="next-icon" aria-hidden="true">S</div>
+          <div><span class="eyebrow">PURCHASING</span><h2 id="supplier-heading">Supplier directory.</h2>
+            <p>Manage wholesalers and distributor contacts before entering purchase invoices.</p></div>
+          <a mat-flat-button routerLink="/suppliers">Open suppliers</a>
+        </section>
+      }
       <footer class="workspace-footer"><span>ElectroMart · Your shop workspace</span><span>Account overview</span></footer>
     }
   </main>

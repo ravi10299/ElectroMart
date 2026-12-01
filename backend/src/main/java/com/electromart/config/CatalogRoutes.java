@@ -7,7 +7,7 @@ import com.electromart.auth.web.AuthBoundaryFilter;
 /** The same exact catalogue/trade allowlist drives authorization and body/CSRF boundaries. */
 public final class CatalogRoutes {
     private static final Pattern PATH = Pattern.compile(
-            "^/api/v1/(products|categories|brands|units|tax-rates)(?:/([1-9][0-9]{0,18})(/deactivate)?)?$");
+            "^/api/v1/(products|categories|brands|units|tax-rates|suppliers)(?:/([1-9][0-9]{0,18})(/deactivate)?)?$");
     private static final Pattern TRADE = Pattern.compile(
             "^/api/v1/products/[1-9][0-9]{0,18}/(selling-details|prices|prices/history|barcodes|barcodes/[1-9][0-9]{0,18}/deactivate)$");
 

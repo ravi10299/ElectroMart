@@ -21,7 +21,7 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: 'chromium-mocked', testMatch: /(?:auth|visual|catalog|trade|inventory)\.mock\.spec\.ts/ },
+    { name: 'chromium-mocked', testMatch: /(?:auth|visual|catalog|trade|inventory|suppliers)\.mock\.spec\.ts/ },
     ...(process.env['ELECTROMART_E2E_REAL'] === '1'
       ? [{ name: 'chromium-real-backend', testMatch: /(auth|catalog|trade)\.real\.spec\.ts/ }]
       : []),
