@@ -20,6 +20,7 @@ import com.electromart.auth.AuthFailure;
 import com.electromart.auth.AuthProperties;
 import com.electromart.auth.AuthRateLimiter;
 import com.electromart.config.CatalogRoutes;
+import com.electromart.config.StorefrontRoutes;
 
 /** Cheap origin, source and body limits run before CSRF verification and password work. */
 public final class AuthBoundaryFilter extends OncePerRequestFilter {
@@ -68,7 +69,7 @@ public final class AuthBoundaryFilter extends OncePerRequestFilter {
                     request = new BufferedRequest(request, body);
                 }
             }
-            if (CatalogRoutes.write(request)) {
+            if (CatalogRoutes.write(request) || StorefrontRoutes.write(request)) {
                 if (request.getContentLengthLong() > 32768) throw bodyTooLarge();
                 byte[] body = request.getInputStream().readNBytes(32769);
                 if (body.length > 32768) throw bodyTooLarge();

@@ -62,7 +62,7 @@ class DatabaseBootstrapIT {
         var jdbc = new JdbcTemplate(dataSource);
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class))
-                .isEqualTo(6);
+                .isEqualTo(7);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM roles", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM shops", Integer.class)).isZero();
@@ -75,6 +75,8 @@ class DatabaseBootstrapIT {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stock_adjustments", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stock_movements", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM suppliers", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM storefront_listings", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM product_images", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT id FROM catalog_write_lock", Long.class)).isEqualTo(1L);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();

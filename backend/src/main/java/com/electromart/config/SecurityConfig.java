@@ -91,8 +91,19 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                        // Exact guest read routes only; management and other API paths stay denied.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/storefront/categories",
+                                "/api/v1/storefront/products", "/api/v1/storefront/products/{slug}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout-all", "/api/v1/auth/change-password").authenticated()
+                        .requestMatchers(request -> StorefrontRoutes.permission(request) != null)
+                        .access((authentication, context) -> {
+                            var actor = authentication.get();
+                            String permission = StorefrontRoutes.permission(context.getRequest());
+                            return new AuthorizationDecision(actor != null && actor.isAuthenticated()
+                                    && actor.getAuthorities().stream().anyMatch(grant ->
+                                        grant.getAuthority().equals(permission)));
+                        })
                         .requestMatchers(request -> CatalogRoutes.permission(request) != null)
                         .access((authentication, context) -> {
                             var actor = authentication.get();
@@ -105,7 +116,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
                         .ignoringRequestMatchers(request -> ("POST".equals(request.getMethod())
-                                && bearerPosts.contains(AuthBoundaryFilter.path(request))) || CatalogRoutes.write(request)))
+                                && bearerPosts.contains(AuthBoundaryFilter.path(request))) || CatalogRoutes.write(request) || StorefrontRoutes.write(request)))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
