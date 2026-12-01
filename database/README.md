@@ -3,6 +3,10 @@ MySQL / InnoDB / utf8mb4 / UTC. Database: electromart_db.
 
 Authoritative schema migrations live in backend/src/main/resources/db/migration as versioned Flyway files. This directory contains operational scripts, not a competing schema. Keep applied migrations immutable; configure credentials externally and separate development/test/production identities. Validate upgrades and recovery on disposable MySQL before production.
 
+## V6 suppliers
+
+Flyway V6 adds shop-scoped `suppliers` with unique name and optional GSTIN per shop; no seed data. Run `source database/enable-suppliers-local.sql;` as local DBA after applying V6. Runtime receives only INSERT/UPDATE; supplier history is retained by soft deactivation. This does not create supplier purchase/payable records. See [supplier documentation](../docs/SUPPLIERS.md).
+
 ## V5 stock counts
 
 Flyway V5 adds `stock_balances`, `stock_adjustments` and `stock_movements`. After migration, execute `source database/enable-inventory-local.sql;` from MySQL as local root (in repository root). It allows INSERT/UPDATE balances and INSERT-only count/movement history for runtime. No seed balances, direct sales, purchases or cost postings are included. See [inventory documentation](../docs/INVENTORY.md).

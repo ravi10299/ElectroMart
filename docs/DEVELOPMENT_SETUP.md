@@ -1,5 +1,53 @@
 # ElectroMart local development setup
 
+## Continue after inventory or pricing is working
+
+The Supplier Directory introduces Flyway **V6**, without recreating existing shop users, products, prices or stock. Stop running backend and frontend terminals with **Ctrl+C** before updating.
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart'
+git pull --ff-only origin main
+git status -sb
+Set-Location backend
+.\scripts\start-local.ps1 -Mode migrate
+```
+
+Enter the previously saved `electromart_app` and `electromart_migrator` MySQL account passwords at masked local prompts. Flyway applies every missing migration through **V6**, validates and exits with `BUILD SUCCESS`. This command is migration-only, not an HTTP server.
+
+Return to the repository root and enter MySQL as local DBA:
+
+```powershell
+Set-Location ..
+mysql -u root -p
+```
+
+Inside `mysql>`, run the appropriate grant scripts after migration. The first two are safe to rerun if earlier grants were already applied, and are required if you had not yet installed V4/V5 locally:
+
+```sql
+source database/enable-pricing-local.sql;
+source database/enable-inventory-local.sql;
+source database/enable-suppliers-local.sql;
+exit
+```
+
+Never post any password or token in chat. Existing catalogue/auth grants remain unchanged. The supplier script allows only INSERT/UPDATE of supplier records; no DELETE or audit modification. Start backend and leave the terminal running:
+
+```powershell
+Set-Location backend
+.\scripts\start-local.ps1 -BrowserOrigin 'http://localhost:4200'
+```
+
+Open another PowerShell window for Angular:
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart\frontend'
+npm.cmd start
+```
+
+Check health using `Invoke-RestMethod -Uri 'http://localhost:8080/actuator/health'` (expect `UP`) and visit `http://localhost:4200`. Sign in using your existing ElectroMart Admin. Open **Suppliers**, create a contact, then search and edit it. No changes occur to stock from supplier registration; purchase posting remains pending. See [supplier workflow](SUPPLIERS.md).
+
+## Earlier inventory upgrade
+
 ## Continue after pricing and barcodes are working
 
 Physical stock count inventory V5 adds shop-scoped balances and audited movement history. Stop backend and Angular with **Ctrl+C** before upgrading. Preserve existing Admin, MySQL passwords, catalogue data and signing keys.

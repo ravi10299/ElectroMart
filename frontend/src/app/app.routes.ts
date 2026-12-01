@@ -42,6 +42,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/account/account.component').then((m) => m.AccountComponent),
   },
   {
+    path: 'suppliers',
+    title: 'Suppliers · ElectroMart',
+    canActivate: [cataloguePermission],
+    data: { permission: 'suppliers:read' },
+    loadComponent: () => import('./features/suppliers/suppliers.component').then((m) => m.SuppliersComponent),
+  },
+  {
     path: 'inventory',
     title: 'Inventory · ElectroMart',
     canActivate: [cataloguePermission],

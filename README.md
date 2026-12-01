@@ -1,5 +1,7 @@
 # ElectroMart
 
+**Supplier directory milestone:** Admin/Manager can register, search, edit and deactivate distributor/wholesaler contacts with optional GSTIN and audit; supplier purchases/payables are still pending. See [SUPPLIERS.md](docs/SUPPLIERS.md).
+
 **New stock milestone:** physical count and movement records are implemented separately from purchasing, billing and costing. See [Inventory](docs/INVENTORY.md).
 
 Electrical Shop Management System using Java, Spring Boot, Angular and MySQL for products, inventory, billing, customers, suppliers and sales.
