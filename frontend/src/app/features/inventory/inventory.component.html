@@ -1,0 +1,95 @@
+<em-catalog-shell>
+  <div class="page-heading">
+    <div><p class="eyebrow">YOUR SHOP STOCK</p><h1>Inventory</h1>
+      <p class="intro">Record actual physical stock counts in each product's base unit. Every adjustment is traceable.</p></div>
+  </div>
+  @if (notice()) { <div class="notice" role="status">{{ notice() }}</div> }
+  @if (actionError()) { <div class="notice notice--error" role="alert">{{ actionError() }}</div> }
+  @if (pendingReview()) {
+    <div class="review-notice" role="alert">
+      <strong>Count result needs checking.</strong>
+      <p>The server may have saved your count. Do not submit it again. Reload the latest quantity and movement history.</p>
+      <button mat-stroked-button type="button" (click)="load(0)" [disabled]="loading()">Reload balances</button>
+      <button mat-stroked-button type="button" (click)="loadHistory()" [disabled]="historyLoading()">Reload movements</button>
+      <button mat-flat-button type="button" [disabled]="!reviewReady()" (click)="confirmReview()">I have checked both</button>
+    </div>
+  }
+  <section class="panel" aria-label="Stock balances">
+    <form class="toolbar" (ngSubmit)="load(0)">
+      <mat-form-field appearance="outline" class="search-field"><mat-label>Search by product or SKU</mat-label>
+        <input matInput [formControl]="search" maxlength="100" autocomplete="off" /></mat-form-field>
+      <button mat-stroked-button type="submit" [disabled]="loading() || busy()">Search</button>
+      <button mat-button type="button" [disabled]="loading() || busy()" (click)="load(page())">Refresh</button>
+    </form>
+    @if (loading()) { <div class="loading" role="status"><mat-spinner diameter="24" /> Loading stock…</div> }
+    @else if (error()) { <div class="empty" role="alert">{{ error() }} <button mat-stroked-button (click)="load(page())">Try again</button></div> }
+    @else if (!items().length) { <div class="empty">No products found. <a routerLink="/catalog/products">Go to products</a>.</div> }
+    @else {
+      <p class="scroll-hint">On smaller screens, scroll horizontally for all columns.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Stock balance table">
+        <table class="stock-table">
+          <thead><tr><th>PRODUCT</th><th>SKU</th><th>STOCK (BASE UNIT)</th><th>STATUS</th><th>ACTION</th></tr></thead>
+          <tbody>
+            @for (row of items(); track row.productId) {
+              <tr>
+                <td><strong>{{ row.name }}</strong></td>
+                <td class="code">{{ row.sku }}</td>
+                <td><strong>{{ row.counted ? row.quantity : 'Not counted' }}</strong><span class="secondary">{{ row.unitCode }}</span></td>
+                <td><span class="state" [class.inactive]="!row.active">{{ row.active ? 'Active' : 'Inactive' }}</span></td>
+                <td><button mat-button type="button" [disabled]="busy() || pendingReview()" (click)="select(row)">
+                  {{ canCount() && row.active ? 'View / count' : 'View history' }}</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="pagination"><span>{{ items().length ? page()*20+1 : 0 }}–{{ page()*20+items().length }} of {{ total() }} products</span>
+      <div><button mat-button type="button" [disabled]="loading() || page()===0" (click)="load(page()-1)">Previous</button>
+        <span>Page {{ page()+1 }}</span>
+        <button mat-button type="button" [disabled]="loading() || !hasNext()" (click)="load(page()+1)">Next</button></div>
+    </div>
+  </section>
+  @if (selected(); as row) {
+    <section class="panel detail-panel" aria-label="Selected product stock">
+      <div class="detail-heading"><div><h2>{{ row.name }}</h2>
+        <p>SKU {{ row.sku }} · {{ row.unitCode }} · {{ row.counted ? row.quantity + ' on record' : 'No physical count recorded' }}</p></div>
+        @if (!pendingReview()) { <button mat-stroked-button type="button" (click)="close()" [disabled]="busy()">Close</button> }
+      </div>
+      @if (canCount() && row.active && !pendingReview()) {
+        <form class="count-form" [formGroup]="countForm" (ngSubmit)="postCount()">
+          <h3>Record a physical count</h3>
+          <p>This replaces the recorded quantity with what you actually counted. It does not create a purchase or sale.</p>
+          <div class="count-controls">
+            <mat-form-field appearance="outline"><mat-label>Counted quantity ({{ row.unitCode }})</mat-label>
+              <input matInput formControlName="quantity" inputmode="decimal" autocomplete="off" placeholder="0" /></mat-form-field>
+            <mat-form-field appearance="outline" class="reason"><mat-label>Reason for count</mat-label>
+              <input matInput formControlName="reason" maxlength="255" placeholder="Opening stock / physical verification" /></mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="busy()">Post count</button>
+          </div>
+          <p class="hint">Counted amounts are nonnegative. {{ row.fractional ? 'Up to six decimal places.' : 'Only whole numbers are allowed.' }}
+            A posting is permanent; use another documented count to correct an error.</p>
+        </form>
+      }
+      <div class="movement-heading"><h3>Movement history</h3>
+        <button mat-button type="button" [disabled]="historyLoading()" (click)="loadHistory(historyPage())">Refresh history</button></div>
+      @if (historyLoading()) { <p class="loading">Loading stock movements…</p> }
+      @else if (historyError()) { <p class="notice notice--error" role="alert">{{ historyError() }}</p> }
+      @else if (!history().length) { <p class="empty">No quantity-changing movements yet.</p> }
+      @else {
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Stock movement history">
+          <table class="stock-table"><thead><tr><th>WHEN</th><th>CHANGE</th><th>BALANCE AFTER</th><th>REASON</th></tr></thead>
+            <tbody>@for (movement of history(); track movement.id) {
+              <tr><td>{{ movement.occurredAt | date:'medium' }}</td><td class="code">{{ movement.delta }}</td>
+                <td class="code">{{ movement.balanceAfter }}</td><td>{{ movement.reason ?? '—' }}</td></tr>
+            }</tbody></table>
+        </div>
+      }
+      <div class="pagination"><span>{{ historyTotal() }} movements</span><div>
+        <button mat-button type="button" [disabled]="historyLoading() || historyPage()===0" (click)="loadHistory(historyPage()-1)">Previous</button>
+        <span>Page {{ historyPage()+1 }}</span>
+        <button mat-button type="button" [disabled]="historyLoading() || !historyNext()" (click)="loadHistory(historyPage()+1)">Next</button></div></div>
+    </section>
+  }
+  <p class="scope-note">Physical stock counts only. Supplier purchases, sales, costing, low-stock alerts and extra unit conversions are planned separately.</p>
+</em-catalog-shell>

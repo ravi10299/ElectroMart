@@ -1,5 +1,7 @@
 # ElectroMart
 
+**New stock milestone:** physical count and movement records are implemented separately from purchasing, billing and costing. See [Inventory](docs/INVENTORY.md).
+
 Electrical Shop Management System using Java, Spring Boot, Angular and MySQL for products, inventory, billing, customers, suppliers and sales.
 
 ## Current implementation

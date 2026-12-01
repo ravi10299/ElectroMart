@@ -15,6 +15,12 @@ public final class CatalogRoutes {
 
     public static String permission(HttpServletRequest request) {
         String requestPath = AuthBoundaryFilter.path(request);
+        if ("/api/v1/inventory/balances".equals(requestPath) || "/api/v1/inventory/movements".equals(requestPath)) {
+            return "GET".equals(request.getMethod()) ? "inventory:read" : null;
+        }
+        if ("/api/v1/inventory/adjustments".equals(requestPath)) {
+            return "POST".equals(request.getMethod()) ? "inventory:adjust" : null;
+        }
         if ("/api/v1/barcodes/lookup".equals(requestPath)) {
             return "GET".equals(request.getMethod()) ? "products:read" : null;
         }
@@ -49,6 +55,6 @@ public final class CatalogRoutes {
     public static boolean write(HttpServletRequest request) {
         if (!"POST".equals(request.getMethod()) && !"PUT".equals(request.getMethod())) return false;
         String permission = permission(request);
-        return permission != null && permission.endsWith(":write");
+        return permission != null && (permission.endsWith(":write") || permission.equals("inventory:adjust"));
     }
 }

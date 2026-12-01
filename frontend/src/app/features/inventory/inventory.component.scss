@@ -1,0 +1,20 @@
+@use '../catalog/catalog-page.scss';
+:host { display:block; }
+.stock-table { min-width:690px; }
+.detail-panel { margin-top:24px; padding-top:0; }
+.detail-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; padding:22px; }
+.detail-heading h2 { font-size:21px; margin:0 0 7px; }
+.detail-heading p { font-size:13px; color:var(--em-muted); margin:0; }
+.count-form { padding:22px; border-top:1px solid var(--em-line); background:#f8fafc; }
+.count-form h3, .movement-heading h3 { margin:0 0 8px; font-size:16px; }
+.count-form p { font-size:13px; color:var(--em-muted); line-height:1.6; }
+.count-controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:16px; }
+.count-controls mat-form-field { min-width:190px; }
+.count-controls .reason { flex:1; }
+.count-controls button { margin-bottom:22px; }
+.hint { margin:0; }
+.movement-heading { padding:18px 22px 8px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.review-notice { border:1px solid #e9ac57; border-radius:12px; padding:20px; margin-bottom:20px; background:#fffbf0; }
+.review-notice p { font-size:13px; line-height:1.6; }
+.review-notice button { margin:0 8px 8px 0; }
+@media(max-width:700px){ .detail-heading,.count-form,.movement-heading { padding:16px; }.count-controls { display:block; }.count-controls mat-form-field { display:block; width:100%; } }

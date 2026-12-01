@@ -1,5 +1,7 @@
 # ElectroMart frontend
 
+Physical-count Inventory is available at `/inventory`. Admin/Manager may post counted stock quantities; Cashiers may read active stock and movements without reasons. This does not implement purchases or billing. See [Inventory](../docs/INVENTORY.md).
+
 Angular 21 standalone application with Angular Material, reactive forms, lazy routes and signal-based authentication. This milestone provides the sign-in screen, the authenticated account workspace, password change and catalogue screens for products, categories, brands, units and tax rates. Selling-details screens add retail/wholesale prices, price history and barcode assignment/generation/deactivation; barcode lookup accepts typed or keyboard-scanner input. Additional unit conversions, inventory, billing, label printing and reporting remain planned; the workspace does not display invented shop totals.
 
 ## Run on Windows after the authentication smoke test passes

@@ -1,5 +1,49 @@
 # ElectroMart local development setup
 
+## Continue after pricing and barcodes are working
+
+Physical stock count inventory V5 adds shop-scoped balances and audited movement history. Stop backend and Angular with **Ctrl+C** before upgrading. Preserve existing Admin, MySQL passwords, catalogue data and signing keys.
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart'
+git pull --ff-only origin main
+git status -sb
+Set-Location backend
+.\scripts\start-local.ps1 -Mode migrate
+```
+
+Enter the saved `electromart_app` and `electromart_migrator` MySQL passwords. Flyway V5 should apply, validate, then exit after `BUILD SUCCESS`. Return to repository root:
+
+```powershell
+Set-Location ..
+mysql -u root -p
+```
+
+At the MySQL prompt, provide MySQL **root** password and execute:
+
+```sql
+source database/enable-inventory-local.sql;
+exit
+```
+
+The three grants allow INSERT/UPDATE stock balances and INSERT-only stock count/movement history. They preserve all existing records. Start backend, keeping window open:
+
+```powershell
+Set-Location backend
+.\scripts\start-local.ps1 -BrowserOrigin 'http://localhost:4200'
+```
+
+Open a second PowerShell window and start Angular:
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart\frontend'
+npm.cmd start
+```
+
+Open `http://localhost:4200`, sign in as the existing Admin, choose Inventory. For health, `Invoke-RestMethod -Uri 'http://localhost:8080/actuator/health'` returns `UP`. Do not re-bootstrap the Admin, recreate the database or regenerate signing keys. See [Inventory](INVENTORY.md).
+
+## Previous milestone setup (pricing/barcodes)
+
 This guide targets the verified Windows installation: Java 21, Maven 3.9.10, MySQL Community Server 8.0.40 (service `MySQL80`), Node.js 24.11.0 and npm 11.6.1. The backend includes first-Admin provisioning, seven authentication operations, 25 catalogue operations and seven pricing/barcode operations. The Angular client provides login, account details, password change, catalogue management, selling prices with history, barcode management and exact barcode lookup. Inventory, billing, extra conversions and barcode label printing remain pending.
 
 ## Continue after the catalogue is already working

@@ -1,5 +1,7 @@
 # ElectroMart backend
 
+Inventory V5 supports stock balance reads, movement history and idempotent physical-count posting, with server-side roles and audit. Purchases, sales and valuation remain unimplemented; see [Inventory](../docs/INVENTORY.md).
+
 Java 21 / Spring Boot 4.2.0 / Maven / MySQL / Flyway. Maven coordinates: `com.electromart:electromart:0.1.0-SNAPSHOT`; application package: `com.electromart`.
 
 Follow the complete [Windows development setup](../docs/DEVELOPMENT_SETUP.md) for the existing Java 21, Maven 3.9.10 and MySQL 8.0.40 installation. It covers database preparation, separate runtime/migration accounts, masked credential entry, startup, health verification and troubleshooting. Connector/J 9.7.0 is selected for that MySQL server; other versions follow the Spring Boot parent.

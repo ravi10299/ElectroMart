@@ -42,6 +42,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/account/account.component').then((m) => m.AccountComponent),
   },
   {
+    path: 'inventory',
+    title: 'Inventory · ElectroMart',
+    canActivate: [cataloguePermission],
+    data: { permission: 'inventory:read' },
+    loadComponent: () => import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
+  },
+  {
     path: 'catalog/products/:id/trade',
     title: 'Prices & barcodes · ElectroMart',
     canActivate: [cataloguePermission],

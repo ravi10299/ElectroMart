@@ -3,6 +3,10 @@ MySQL / InnoDB / utf8mb4 / UTC. Database: electromart_db.
 
 Authoritative schema migrations live in backend/src/main/resources/db/migration as versioned Flyway files. This directory contains operational scripts, not a competing schema. Keep applied migrations immutable; configure credentials externally and separate development/test/production identities. Validate upgrades and recovery on disposable MySQL before production.
 
+## V5 stock counts
+
+Flyway V5 adds `stock_balances`, `stock_adjustments` and `stock_movements`. After migration, execute `source database/enable-inventory-local.sql;` from MySQL as local root (in repository root). It allows INSERT/UPDATE balances and INSERT-only count/movement history for runtime. No seed balances, direct sales, purchases or cost postings are included. See [inventory documentation](../docs/INVENTORY.md).
+
 ## Implemented migrations
 
 `V1__identity_foundation.sql` creates nine identity/session/audit tables; `V2__seed_builtin_permissions.sql` seeds three roles and their explicit permissions. V3 adds categories, brands, units, tax_rates, products and product_units, plus the constant-row catalog_write_lock table. PCS/MTR/BOX are seeded as units; no conversion between them is assumed. No staff account, password, shop, product or tax rate is seeded. Transactional authentication services implement login lockout, session rotation and revocation. Catalogue/trade mutations and audit history commit together; coherent trade reads take a shared coordination lock while mutations take the exclusive lock. V4 adds `product_prices` as immutable retail/wholesale revision snapshots and `product_barcodes` as permanently unique allocations with soft deactivation: 18 application/infrastructure tables before Flyway history. Additional conversions and transactional business tables remain pending. Applied V1–V3 were not edited.
