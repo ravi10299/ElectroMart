@@ -45,7 +45,7 @@ public class TradeService {
             + "JOIN tax_rates t ON t.id=p.tax_rate_id LEFT JOIN product_units pu ON pu.product_id=p.id AND pu.unit_id=p.base_unit_id "
             + "WHERE p.id=?";
     private static final String PRICE_COLUMNS = "id,product_version,retail_amount,wholesale_amount,tax_basis,created_at";
-    private static final String BARCODE_COLUMNS = "id,barcode,generated,active,created_at,deactivated_at";
+    private static final String BARCODE_COLUMNS = "id,barcode,`generated`,active,created_at,deactivated_at";
     private final JdbcTemplate jdbc;
     private final AuthOperations auth;
     private final ObjectMapper json;
@@ -124,7 +124,7 @@ public class TradeService {
             boolean generated = input.mode() == BarcodeMode.GENERATE;
             String barcode = generated ? "EM" + UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT)
                     : input.barcode();
-            long id = insert("INSERT INTO product_barcodes (product_unit_id,barcode,generated,active,created_at,created_by) "
+            long id = insert("INSERT INTO product_barcodes (product_unit_id,barcode,`generated`,active,created_at,created_by) "
                             + "VALUES (?,?,?,TRUE,?,?)", product.unitId(), barcode, generated, now(), current.userId());
             long next = bump(current, product);
             BarcodeRecord after = requireBarcode(product.unitId(), id);

@@ -348,7 +348,7 @@ class TradeFlowIT {
         maintenance.update("UPDATE products SET version=? WHERE id=?", big, product);
         maintenance.update("INSERT INTO product_prices (id,shop_id,product_unit_id,product_version,retail_amount,tax_basis,reason,created_at,created_by) VALUES (?,?,?,?,1.2345,'INCLUSIVE','Large ID fixture',CURRENT_TIMESTAMP(6),?)",
                 big, admin.principal().shopId(), unit, big, admin.principal().userId());
-        maintenance.update("INSERT INTO product_barcodes (id,product_unit_id,barcode,generated,created_at,created_by) VALUES (?,?,'Big001',FALSE,CURRENT_TIMESTAMP(6),?)",
+        maintenance.update("INSERT INTO product_barcodes (id,product_unit_id,barcode,`generated`,created_at,created_by) VALUES (?,?,'Big001',FALSE,CURRENT_TIMESTAMP(6),?)",
                 big, unit, admin.principal().userId());
         var found = request("GET", lookup("Big001"), null, admin.access(), null);
         assertStatus(found, 200); assertThat(data(found).path("barcode").path("id").asString()).isEqualTo(Long.toString(big));

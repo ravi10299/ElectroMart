@@ -34,7 +34,7 @@ CREATE TABLE product_barcodes (
     id BIGINT NOT NULL AUTO_INCREMENT,
     product_unit_id BIGINT NOT NULL,
     barcode VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    generated BOOLEAN NOT NULL,
+    `generated` BOOLEAN NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME(6) NOT NULL,
     created_by BIGINT NOT NULL,
@@ -52,7 +52,7 @@ CREATE TABLE product_barcodes (
     CONSTRAINT ck_product_barcodes_code CHECK (CHAR_LENGTH(barcode) BETWEEN 1 AND 100
         AND REGEXP_LIKE(LEFT(barcode, 1), '^[A-Za-z0-9]$', 'c')
         AND NOT REGEXP_LIKE(barcode, '[^A-Za-z0-9._/-]', 'c')),
-    CONSTRAINT ck_product_barcodes_flags CHECK (generated IN (0, 1) AND active IN (0, 1)),
+    CONSTRAINT ck_product_barcodes_flags CHECK (`generated` IN (0, 1) AND active IN (0, 1)),
     CONSTRAINT ck_product_barcodes_state CHECK (
         (active = TRUE AND deactivated_at IS NULL AND deactivated_by IS NULL AND deactivation_reason IS NULL)
         OR (active = FALSE AND deactivated_at IS NOT NULL AND deactivated_by IS NOT NULL
