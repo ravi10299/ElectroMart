@@ -2,9 +2,9 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ElectroMart API",
-    "version": "1.3.0",
-    "description": "Implemented: seven authentication, 25 catalogue metadata and seven product pricing/barcode operations, 39 of the 103 documented API operations. The remaining 64 operations remain design drafts and are denied by the backend. Pricing uses immutable base-unit INR revisions with explicit tax basis, manual/generated identifier assignment, deactivation and exact active lookup. Catalogue/trade identifiers, versions and amounts are lossless JSON strings; authentication numeric IDs are unchanged. JSON representation is valid YAML 1.2. Read PRICING_AND_BARCODES.md, CATALOGUE.md, API_DESIGN.md and the matching repository CI run for implementation and verification scope.",
-    "x-implementation-status": "auth-catalogue-metadata-pricing-and-barcodes-implemented; remaining-business-draft"
+    "version": "1.4.0",
+    "description": "Implemented 47 of 103 operations: seven authentication, 25 catalogue, seven price/barcode, three physical-count inventory, five supplier directory. Remaining 56 are denied drafts. Purchases, payables, billing, costing and returns are not implemented. See SUPPLIERS.md and INVENTORY.md.",
+    "x-implementation-status": "auth-catalogue-trade-inventory-suppliers-implemented; other-business-draft"
   },
   "servers": [
     {
@@ -3526,27 +3526,12 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Supplier"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
+                          "$ref": "#/components/schemas/SupplierPage"
                         }
                       }
                     }
@@ -3605,7 +3590,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3615,7 +3600,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3625,7 +3610,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3643,6 +3638,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -3657,21 +3653,23 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented Admin/Manager supplier directory. Shop scoped. Current-session authorization, unique name/GSTIN, versioned edits and atomic audit. Cashier denied. GSTIN format does not prove government registration."
       },
       "post": {
         "summary": "Create Supplier",
@@ -3694,6 +3692,9 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -3755,7 +3756,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3765,7 +3766,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3775,7 +3776,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3797,7 +3808,8 @@
             }
           }
         },
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented Admin/Manager supplier directory. Shop scoped. Current-session authorization, unique name/GSTIN, versioned edits and atomic audit. Cashier denied. GSTIN format does not prove government registration."
       }
     },
     "/suppliers/{id}": {
@@ -3822,6 +3834,9 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -3883,7 +3898,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3893,7 +3908,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3903,7 +3918,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -3920,13 +3945,12 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
+              "$ref": "#/components/schemas/CatalogId"
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented Admin/Manager supplier directory. Shop scoped. Current-session authorization, unique name/GSTIN, versioned edits and atomic audit. Cashier denied. GSTIN format does not prove government registration."
       },
       "put": {
         "summary": "Update Supplier",
@@ -3949,6 +3973,9 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -4010,7 +4037,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -4020,7 +4047,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -4030,7 +4057,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -4047,9 +4084,16 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
+              "$ref": "#/components/schemas/CatalogId"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Quoted decimal version (for example, quote-zero-quote)."
             }
           }
         ],
@@ -4063,7 +4107,8 @@
             }
           }
         },
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented Admin/Manager supplier directory. Shop scoped. Current-session authorization, unique name/GSTIN, versioned edits and atomic audit. Cashier denied. GSTIN format does not prove government registration."
       }
     },
     "/suppliers/{id}/deactivate": {
@@ -4088,6 +4133,9 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -4149,7 +4197,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -4159,7 +4207,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -4169,7 +4217,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -4186,13 +4244,21 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
+              "$ref": "#/components/schemas/CatalogId"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Quoted decimal version (for example, quote-zero-quote)."
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented Admin/Manager supplier directory. Shop scoped. Current-session authorization, unique name/GSTIN, versioned edits and atomic audit. Cashier denied. GSTIN format does not prove government registration."
       }
     },
     "/customers": {
@@ -8777,11 +8843,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         }
       }
@@ -8845,11 +8911,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "parameters": [
@@ -8935,11 +9001,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "parameters": [
@@ -9008,11 +9074,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "parameters": [
@@ -9083,11 +9149,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         }
       }
@@ -9132,11 +9198,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         }
       }
@@ -9193,11 +9259,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "requestBody": {
@@ -9629,27 +9695,12 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Object"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
+                          "$ref": "#/components/schemas/StockBalancePage"
                         }
                       }
                     }
@@ -9708,7 +9759,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -9718,7 +9769,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -9728,7 +9779,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -9746,6 +9807,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -9760,21 +9822,16 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented physical-count inventory only. Stock quantities in base units. No purchase/sale posting or cost valuation. Cashier reads active quantity and redacted reason."
       }
     },
     "/inventory/movements": {
@@ -9799,27 +9856,12 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Object"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
+                          "$ref": "#/components/schemas/StockMovementPage"
                         }
                       }
                     }
@@ -9878,7 +9920,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -9888,7 +9930,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -9898,7 +9940,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -9916,6 +9968,7 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
@@ -9930,21 +9983,16 @@
             }
           },
           {
-            "name": "sort",
+            "name": "productId",
             "in": "query",
+            "required": true,
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/CatalogId"
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented physical-count inventory only. Stock quantities in base units. No purchase/sale posting or cost valuation. Cashier reads active quantity and redacted reason."
       }
     },
     "/inventory/adjustments": {
@@ -9969,9 +10017,12 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/Object"
+                          "$ref": "#/components/schemas/StockCountResult"
                         }
                       }
                     }
@@ -10030,7 +10081,7 @@
               }
             }
           },
-          "422": {
+          "413": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -10040,7 +10091,7 @@
               }
             }
           },
-          "429": {
+          "415": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -10050,7 +10101,17 @@
               }
             }
           },
-          "500": {
+          "428": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Error",
             "content": {
               "application/json": {
@@ -10063,12 +10124,21 @@
         },
         "parameters": [
           {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Quoted decimal version (for example, quote-zero-quote)."
+            }
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "format": "uuid"
             }
           }
         ],
@@ -10077,12 +10147,13 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Adjustment"
+                "$ref": "#/components/schemas/StockCountInput"
               }
             }
           }
         },
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Implemented physical-count inventory only. Stock quantities in base units. No purchase/sale posting or cost valuation. Cashier reads active quantity and redacted reason. Requires absolute count, reason, current version and idempotency key."
       }
     },
     "/barcodes/lookup": {
@@ -13222,62 +13293,83 @@
       },
       "SupplierInput": {
         "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "phone",
+          "gstin",
+          "address"
+        ],
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "phone": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "minLength": 6,
+            "maxLength": 30
           },
           "gstin": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 15,
+            "pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$"
           },
           "address": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
           }
-        },
-        "required": [
-          "name"
-        ]
+        }
       },
       "Supplier": {
         "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "gstin",
+          "address",
+          "active",
+          "version"
+        ],
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "phone": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "minLength": 6,
+            "maxLength": 30
           },
           "gstin": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 15,
+            "pattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$"
           },
           "address": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
           },
           "active": {
             "type": "boolean"
           },
-          "total": {
-            "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
-          },
           "version": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/CatalogVersion"
           }
-        },
-        "required": [
-          "id"
-        ]
+        }
       },
       "CustomerInput": {
         "type": "object",
@@ -15155,6 +15247,248 @@
         "type": "string",
         "minLength": 1,
         "description": "Surrounding whitespace is stripped before the 1-255 Unicode-code-point length check. Controls and malformed Unicode are rejected. The raw input remains bounded by the 32768-byte request limit; the normalized value is retained as the change reason."
+      },
+      "SupplierPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Supplier"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockBalance": {
+        "type": "object",
+        "required": [
+          "productId",
+          "sku",
+          "name",
+          "unitCode",
+          "fractional",
+          "active",
+          "counted",
+          "quantity",
+          "version"
+        ],
+        "properties": {
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unitCode": {
+            "type": "string"
+          },
+          "fractional": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "counted": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,12})[.][0-9]{6}$"
+          },
+          "version": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          }
+        }
+      },
+      "StockMovement": {
+        "type": "object",
+        "required": [
+          "id",
+          "productId",
+          "adjustmentId",
+          "delta",
+          "balanceAfter",
+          "occurredAt",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "adjustmentId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "delta": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,12})[.][0-9]{6}$"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,12})[.][0-9]{6}$"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "StockCountInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "countedQuantity",
+          "reason"
+        ],
+        "properties": {
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "countedQuantity": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,12})([.][0-9]{1,6})?$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      },
+      "StockCountResult": {
+        "type": "object",
+        "required": [
+          "adjustmentId",
+          "productId",
+          "beforeQuantity",
+          "afterQuantity",
+          "delta",
+          "balanceVersion",
+          "postedAt",
+          "replayed"
+        ],
+        "properties": {
+          "adjustmentId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "beforeQuantity": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,12})[.][0-9]{6}$"
+          },
+          "afterQuantity": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,12})[.][0-9]{6}$"
+          },
+          "delta": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,12})[.][0-9]{6}$"
+          },
+          "balanceVersion": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StockBalancePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockBalance"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockMovementPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockMovement"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       }
     },
     "parameters": {
