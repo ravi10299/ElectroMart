@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.springframework.util.MultiValueMap;
 import tools.jackson.databind.JsonNode;
@@ -46,10 +47,13 @@ public final class PurchaseValidation {
         return new ReceiptInput(supplier,reference,documentDate,lines);
     }
     public static Query query(MultiValueMap<String,String> params) {
-        if(!Set.of("page","size").containsAll(params.keySet())
+        if(!Set.of("page","size","search").containsAll(params.keySet())
                 || params.values().stream().anyMatch(v->v==null||v.size()!=1))throw invalid();
+        String search=params.getFirst("search");
+        search=search==null?"":search.strip();
+        if(search.codePointCount(0,search.length())>100 || !clean(search))throw invalid();
         return new Query(number(params.getFirst("page"),0,0,10000),
-                number(params.getFirst("size"),20,1,100));
+                number(params.getFirst("size"),20,1,100),search);
     }
     public static void noQuery(MultiValueMap<String,String> params) {
         if(!params.isEmpty())throw invalid();

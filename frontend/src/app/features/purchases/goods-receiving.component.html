@@ -1,0 +1,156 @@
+<em-catalog-shell>
+  <div class="page-heading"><div>
+    <p class="eyebrow">YOUR GOODS INWARD REGISTER</p><h1>Receive goods</h1>
+    <p class="intro">Record products physically received from a supplier. Successful posting increases stock immediately.</p>
+  </div></div>
+  <div class="scope-alert" role="note"><strong>Inventory receipt, not a tax purchase invoice.</strong>
+    This register does not calculate GST, create supplier payables or record payments.
+    Enter per-unit reference costs excluding recoverable GST according to your accountant's instructions.
+  </div>
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (error()) { <p class="notice notice--error" role="alert">{{ error() }}</p> }
+  @if (pendingReview()) {
+    <div class="review-warning" role="alert"><strong>Posting result not confirmed.</strong>
+      <p>The goods may already have been received and stock increased. Do not post the form again.
+        Search the receipt list below using the supplier document reference, then inspect the recorded lines.</p>
+      <button mat-stroked-button type="button" [disabled]="listLoading()" (click)="loadList(0)">Reload matching receipts</button>
+      <button mat-flat-button type="button" [disabled]="!canReview()" (click)="acknowledge()">I checked existing receipts</button>
+    </div>
+  }
+
+  @if (canPost()) {
+    <section class="panel receipt-editor" aria-labelledby="receipt-form-heading">
+      <h2 id="receipt-form-heading">New goods receipt</h2>
+      <div class="picker-grid">
+        <div class="picker-panel">
+          <h3>1. Select an active supplier</h3>
+          <form class="picker-search" (ngSubmit)="loadSuppliers()">
+            <mat-form-field appearance="outline"><mat-label>Search supplier by name or GSTIN</mat-label>
+              <input matInput [formControl]="supplierSearch" maxlength="100" autocomplete="off" /></mat-form-field>
+            <button mat-stroked-button type="submit" [disabled]="supplierLoading()">Find</button>
+          </form>
+          @if (supplierLoading()) { <p class="small-status">Finding suppliers…</p> }
+          @else if (supplierError()) { <p role="alert" class="notice notice--error">{{ supplierError() }}</p> }
+          @else if (!supplierMatches().length) { <p class="small-status">No supplier found. <a routerLink="/suppliers">Add supplier</a>.</p> }
+          @else { <div class="choice-list" aria-label="Supplier matches">
+            @for (supplier of supplierMatches(); track supplier.id) {
+              <button type="button" [class.chosen]="chosenSupplier()?.id===supplier.id"
+                (click)="chooseSupplier(supplier)" [disabled]="busy()||pendingReview()">
+                {{ supplier.name }} <small>{{ supplier.gstin??'GSTIN not provided' }}</small>
+              </button>
+            }
+          </div> }
+          <p class="chosen-hint">Selected: <strong>{{ chosenSupplier()?.name??'None' }}</strong></p>
+        </div>
+        <div class="picker-panel">
+          <h3>2. Document reference</h3>
+          <div class="document-fields">
+            <mat-form-field appearance="outline"><mat-label>Supplier invoice / delivery reference</mat-label>
+              <input matInput [formControl]="reference" maxlength="100" autocomplete="off" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Document date</mat-label>
+              <input matInput type="date" [formControl]="documentDate" /></mat-form-field>
+          </div>
+          <p class="small-status">The combination of supplier and reference can be received only once per shop.
+            Existing references stay reserved even if a supplier becomes inactive.</p>
+        </div>
+      </div>
+
+      <div class="goods-lines">
+        <h3>3. Choose received products</h3>
+        <form class="picker-search" (ngSubmit)="loadProducts()">
+          <mat-form-field appearance="outline"><mat-label>Search product name or SKU</mat-label>
+            <input matInput [formControl]="productSearch" maxlength="100" autocomplete="off" /></mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="productLoading()">Find</button>
+        </form>
+        @if (productLoading()) { <p class="small-status">Finding products…</p> }
+        @else if (productError()) { <p role="alert" class="notice notice--error">{{ productError() }}</p> }
+        @else if (!products().length) { <p class="small-status">No active products found. <a routerLink="/catalog/products">Open products</a>.</p> }
+        @else { <div class="choice-list choices-products" aria-label="Active product matches">
+          @for (product of products(); track product.id) {
+            <button type="button" (click)="addProduct(product)"
+              [disabled]="busy()||pendingReview()||lines().length>=50"
+              [attr.aria-label]="'Add '+product.name">
+              {{ product.name }} <small>{{ product.sku }} · {{ product.baseUnitCode }}</small>
+            </button>
+          }
+        </div> }
+        @if (!lines().length) { <p class="small-status">Add the products actually delivered (up to 50 different SKUs).</p> }
+        @else {
+          <p class="scroll-hint">On smaller screens, scroll horizontally to enter the quantities and costs.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Goods receipt items">
+            <table class="receipt-lines"><thead><tr><th>PRODUCT</th><th>QUANTITY (BASE UNIT)</th><th>REFERENCE COST PER UNIT (INR)</th><th>ACTION</th></tr></thead>
+              <tbody>@for (row of lines(); track row.product.id) {<tr>
+                <td><strong>{{ row.product.name }}</strong><span class="secondary">{{ row.product.sku }} · {{ row.product.baseUnitCode }}</span></td>
+                <td><mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Quantity ({{ row.product.baseUnitCode }})</mat-label>
+                  <input matInput [formControl]="row.quantity" inputmode="decimal" autocomplete="off"
+                    [attr.aria-label]="'Quantity for '+row.product.name" /></mat-form-field></td>
+                <td><mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Unit reference cost</mat-label>
+                  <input matInput [formControl]="row.unitCost" inputmode="decimal" autocomplete="off"
+                    [attr.aria-label]="'Unit cost for '+row.product.name" /></mat-form-field></td>
+                <td><button mat-button type="button" [disabled]="busy()||pendingReview()"
+                  (click)="removeProduct(row.product.id)" [attr.aria-label]="'Remove '+row.product.name">Remove</button></td>
+              </tr>}</tbody>
+            </table>
+          </div>
+        }
+      </div>
+      <div class="post-bar">
+        <mat-checkbox [formControl]="confirmed">I verified the physical goods, base units, quantities and reference costs.</mat-checkbox>
+        <button mat-flat-button type="button" (click)="post()"
+          [disabled]="busy()||pendingReview()||!chosenSupplier()||!lines().length||!confirmed.value">
+          {{ busy()?'Posting…':'Receive goods and increase stock' }}
+        </button>
+      </div>
+      <p class="form-help">Posting is permanent and creates immutable receipt lines and stock movements. It does not create a tax invoice or supplier payment.</p>
+    </section>
+  }
+
+  <section class="panel history-panel" aria-labelledby="receipt-history-heading">
+    <div class="history-heading"><div><h2 id="receipt-history-heading">Received goods history</h2>
+      <p>Posted receipts are permanent. Search by supplier or document reference to check prior postings.</p></div></div>
+    <form class="toolbar" (ngSubmit)="loadList(0)">
+      <mat-form-field appearance="outline" class="search-field"><mat-label>Search received reference or supplier</mat-label>
+        <input matInput [formControl]="receiptSearch" maxlength="100" autocomplete="off" /></mat-form-field>
+      <button mat-stroked-button type="submit" [disabled]="listLoading()">Search</button>
+      <button mat-button type="button" [disabled]="listLoading()" (click)="loadList(page())">Refresh</button>
+    </form>
+    @if (listLoading()) { <p class="loading"><mat-spinner diameter="22" /> Loading goods receipts…</p> }
+    @else if (listError()) { <p class="empty" role="alert">{{ listError() }} <button mat-stroked-button (click)="loadList(page())">Try again</button></p> }
+    @else if (!list().length) { <p class="empty">No matching received goods records.</p> }
+    @else { <div class="table-wrap" tabindex="0" role="region" aria-label="Received goods table">
+      <table class="history-table"><thead><tr><th>RECEIVED</th><th>SUPPLIER</th><th>DOCUMENT REFERENCE</th><th>LINES</th><th>REFERENCE TOTAL (INR)</th><th>ACTION</th></tr></thead>
+        <tbody>@for (row of list(); track row.id) {<tr>
+          <td>{{ row.postedAt | date:'medium' }}</td><td>{{ row.supplierName }}</td>
+          <td class="code">{{ row.documentReference }}<span class="secondary">{{ row.documentDate }}</span></td>
+          <td>{{ row.lineCount }}</td><td class="code">{{ row.totalCost }}</td>
+          <td><button mat-button type="button" [disabled]="detailLoading()" (click)="view(row)">View lines</button></td>
+        </tr>}</tbody>
+      </table>
+    </div> }
+    <div class="pagination"><span>{{ list().length?page()*20+1:0 }}–{{ page()*20+list().length }} of {{ total() }} goods receipts</span>
+      <div><button mat-button type="button" [disabled]="listLoading()||page()===0" (click)="loadList(page()-1)">Previous</button>
+        <span>Page {{ page()+1 }}</span>
+        <button mat-button type="button" [disabled]="listLoading()||!hasNext()" (click)="loadList(page()+1)">Next</button></div>
+    </div>
+  </section>
+  @if (detailLoading()) { <p class="loading"><mat-spinner diameter="22" /> Opening receipt…</p> }
+  @if (detailError()) { <p class="notice notice--error" role="alert">{{ detailError() }}</p> }
+  @if (receipt(); as detail) {
+    <section class="panel detail-panel" aria-label="Posted receipt details">
+      <div class="history-heading"><div><h2>Receipt {{ detail.summary.documentReference }}</h2>
+        <p>{{ detail.summary.supplierName }} · {{ detail.summary.documentDate }} · reference total INR {{ detail.summary.totalCost }}</p></div>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Posted receipt lines">
+        <table class="receipt-lines"><thead><tr><th>PRODUCT SNAPSHOT</th><th>QUANTITY</th><th>UNIT REFERENCE COST (INR)</th><th>LINE REFERENCE AMOUNT (INR)</th></tr></thead>
+          <tbody>@for (item of detail.items; track item.id) {<tr>
+            <td>{{ item.productName }}<span class="secondary">{{ item.sku }} · {{ item.unitCode }}</span></td>
+            <td class="code">{{ item.quantity }}</td><td class="code">{{ item.unitCost }}</td><td class="code">{{ item.lineTotal }}</td>
+          </tr>}</tbody>
+        </table>
+      </div>
+    </section>
+  }
+  <p class="scope-note">The reference total is an internal goods-receipt figure, not a payable or tax amount. For physical stock review, <a routerLink="/inventory">open inventory</a>.</p>
+</em-catalog-shell>

@@ -69,12 +69,20 @@ public class PurchaseService {
 
     public Page<Summary> list(AuthPrincipal actor,Query query) {
         return run(actor,false,current->{
-            Long count=jdbc.queryForObject("SELECT COUNT(*) FROM goods_receipts WHERE shop_id=?",
-                    Long.class,current.shopId());
+            String where=" WHERE shop_id=?";
+            List<Object> terms=new ArrayList<>();
+            terms.add(current.shopId());
+            if(!query.search().isEmpty()) {
+                where+=" AND (document_reference LIKE ? ESCAPE '!' OR supplier_name LIKE ? ESCAPE '!')";
+                String pattern=com.electromart.catalog.CatalogValidation.like(query.search());
+                terms.add(pattern);terms.add(pattern);
+            }
+            Long count=jdbc.queryForObject("SELECT COUNT(*) FROM goods_receipts"+where,
+                    Long.class,terms.toArray());
             if(count==null||count<0||count>MAX_SAFE)throw unavailable();
-            List<Summary> values=jdbc.query("SELECT "+SUMMARY_COLUMNS+" FROM goods_receipts "
-                    +"WHERE shop_id=? ORDER BY id DESC LIMIT ? OFFSET ?",SUMMARY_MAPPER,
-                    current.shopId(),query.size(),(long)query.page()*query.size());
+            terms.add(query.size());terms.add((long)query.page()*query.size());
+            List<Summary> values=jdbc.query("SELECT "+SUMMARY_COLUMNS+" FROM goods_receipts"+where+
+                    " ORDER BY id DESC LIMIT ? OFFSET ?",SUMMARY_MAPPER,terms.toArray());
             return new Page<>(values,query.page(),query.size(),count);
         });
     }

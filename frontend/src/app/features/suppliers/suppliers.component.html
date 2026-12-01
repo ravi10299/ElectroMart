@@ -1,0 +1,73 @@
+<em-catalog-shell>
+  <div class="page-heading"><div><p class="eyebrow">YOUR PROCUREMENT PARTNERS</p><h1>Suppliers</h1>
+    <p class="intro">Keep supplier contact records and GSTIN references organised. Registration status is not verified automatically.</p></div>
+    @if (canWrite()) { <button mat-flat-button type="button" [disabled]="busy()||pendingReview()" (click)="add()">Add supplier</button> }
+  </div>
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (actionError()) { <p class="notice notice--error" role="alert">{{ actionError() }}</p> }
+  @if (pendingReview()) {
+    <div class="review-warning" role="alert"><strong>Change result not confirmed.</strong>
+      <p>The previous request may have succeeded. Review the current supplier list before making another change.</p>
+      <button mat-stroked-button type="button" (click)="load(0)" [disabled]="loading()">Reload supplier list</button>
+      <button mat-flat-button type="button" (click)="acknowledge()" [disabled]="!loaded()||!!error()||loading()">I reviewed the list</button>
+    </div>
+  }
+  <section class="panel" aria-label="Supplier directory">
+    <form class="toolbar" (ngSubmit)="load(0)">
+      <mat-form-field appearance="outline" class="search-field"><mat-label>Search suppliers</mat-label>
+        <input matInput [formControl]="search" maxlength="100" autocomplete="off" /></mat-form-field>
+      <mat-form-field appearance="outline" class="status-field"><mat-label>Status</mat-label>
+        <mat-select [formControl]="status"><mat-option value="all">All</mat-option>
+          <mat-option value="active">Active</mat-option><mat-option value="inactive">Inactive</mat-option></mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="submit" [disabled]="loading()||busy()">Search</button>
+      <button mat-button type="button" (click)="load(page())" [disabled]="loading()||busy()">Refresh</button>
+    </form>
+    @if (loading()) { <p class="loading" role="status"><mat-spinner diameter="22" /> Loading suppliers…</p> }
+    @else if (error()) { <div class="empty" role="alert">{{ error() }} <button mat-stroked-button (click)="load(page())">Try again</button></div> }
+    @else if (!rows().length) { <p class="empty">No suppliers match. @if (canWrite()) { Add a supplier to begin recording received goods. }</p> }
+    @else {
+      <p class="scroll-hint">Scroll horizontally on smaller screens for details and actions.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Supplier table">
+        <table class="supplier-table"><thead><tr><th>SUPPLIER</th><th>PHONE</th><th>GSTIN</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+          <tbody>@for (row of rows(); track row.id) { <tr>
+            <td><strong>{{ row.name }}</strong>@if (row.address) { <span class="secondary">{{ row.address }}</span> }</td>
+            <td>{{ row.phone ?? '—' }}</td><td class="code">{{ row.gstin ?? '—' }}</td>
+            <td><span class="state" [class.inactive]="!row.active">{{ row.active?'Active':'Inactive' }}</span></td>
+            <td class="row-actions">
+              @if (canWrite() && row.active) {
+                <button mat-button type="button" [disabled]="busy()||pendingReview()" (click)="edit(row)">Edit</button>
+                @if (confirmDeactivate()===row.id) {
+                  <button mat-button type="button" (click)="deactivate(row)" [disabled]="busy()">Confirm deactivate</button>
+                  <button mat-button type="button" (click)="confirmDeactivate.set(null)">Cancel</button>
+                } @else { <button mat-button type="button" [disabled]="busy()||pendingReview()" (click)="requestDeactivate(row)">Deactivate</button> }
+              } @else { <span class="secondary">Read only</span> }
+            </td>
+          </tr> }</tbody></table>
+      </div>
+    }
+    <div class="pagination"><span>{{ rows().length ? page()*20+1 : 0 }}–{{ page()*20+rows().length }} of {{ total() }} suppliers</span>
+      <div><button mat-button type="button" [disabled]="loading()||page()===0" (click)="load(page()-1)">Previous</button>
+        <span>Page {{ page()+1 }}</span><button mat-button type="button" [disabled]="loading()||!hasNext()" (click)="load(page()+1)">Next</button></div></div>
+  </section>
+
+  @if (editorOpen()) {
+    <section class="panel supplier-editor" aria-label="Supplier editor">
+      <div class="editor-heading"><h2>{{ editing()?'Edit supplier':'New supplier' }}</h2>
+        @if (!pendingReview()) { <button mat-stroked-button type="button" (click)="close()" [disabled]="busy()">Close</button> }
+      </div>
+      @if (conflict()) { <p class="notice notice--error" role="alert">This record has changed. Reload it before saving.</p>
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="reloadEditor()">Reload latest supplier</button> }
+      <form [formGroup]="form" (ngSubmit)="save()" class="supplier-form">
+        <mat-form-field appearance="outline"><mat-label>Supplier name</mat-label><input matInput formControlName="name" maxlength="200" autocomplete="organization" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Phone (optional)</mat-label><input matInput formControlName="phone" maxlength="30" autocomplete="off" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>GSTIN (optional)</mat-label><input matInput formControlName="gstin" maxlength="15" autocomplete="off" /></mat-form-field>
+        <mat-form-field appearance="outline" class="wide"><mat-label>Address (optional)</mat-label>
+          <textarea matInput formControlName="address" maxlength="500" rows="2"></textarea></mat-form-field>
+        <p class="form-note">GSTIN is format-checked only; check supplier registration and tax documents independently.</p>
+        <button mat-flat-button type="submit" [disabled]="busy()||pendingReview()||conflict()">Save supplier</button>
+      </form>
+    </section>
+  }
+  <p class="scope-note">Supplier contacts only. Payables, payment settlements and statutory GST purchase invoices are not implemented yet. <a routerLink="/purchases/receipts">Open goods receiving</a>.</p>
+</em-catalog-shell>

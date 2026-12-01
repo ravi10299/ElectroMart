@@ -82,6 +82,14 @@
           <a mat-flat-button routerLink="/inventory">Open inventory</a>
         </section>
       }
+      @if (user.permissions.includes('suppliers:read') && user.permissions.includes('purchases:read')) {
+        <section class="next-panel" aria-labelledby="purchases-heading">
+          <div class="next-icon" aria-hidden="true">▣</div>
+          <div><span class="eyebrow">PROCUREMENT TOOLS</span><h2 id="purchases-heading">Suppliers &amp; goods receiving.</h2>
+            <p>Manage suppliers and record physically received stock. Tax invoices, payables and payments remain separate work.</p></div>
+          <a mat-flat-button routerLink="/purchases/receipts">Receive goods</a>
+        </section>
+      }
       <footer class="workspace-footer"><span>ElectroMart · Your shop workspace</span><span>Account overview</span></footer>
     }
   </main>

@@ -1,0 +1,31 @@
+@use '../catalog/catalog-page.scss';
+:host{display:block}
+.scope-alert{background:#eff4ff;border:1px solid #c8d7fb;border-radius:12px;padding:18px 20px;color:#2c4776;font-size:13px;line-height:1.7;margin-bottom:24px}
+.scope-alert strong{display:block;color:#162d5b}
+.receipt-editor{padding:22px 22px 14px;margin-bottom:24px}
+.receipt-editor>h2,.history-heading h2{font-size:20px;margin:0 0 16px}
+.picker-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.picker-panel{border:1px solid var(--em-line);border-radius:12px;padding:18px;min-width:0}
+.picker-panel h3,.goods-lines h3{font-size:14px;margin:0 0 14px}
+.picker-search{display:flex;align-items:center;gap:10px}
+.picker-search mat-form-field{flex:1;min-width:0}
+.picker-search button{margin-bottom:20px}
+.choice-list{max-height:170px;overflow:auto;display:flex;flex-wrap:wrap;gap:7px}
+.choice-list button{appearance:none;border:1px solid var(--em-line);padding:10px;background:white;border-radius:8px;text-align:left;font:inherit;font-size:12px;cursor:pointer;min-width:120px}
+.choice-list button:hover,.choice-list button.chosen{background:#eaf0ff;border-color:#8aace7}
+.choice-list button:disabled{opacity:.55;cursor:default}
+.choice-list small{display:block;color:var(--em-muted);margin-top:5px;font-size:11px}
+.chosen-hint,.small-status{font-size:12px;color:var(--em-muted);line-height:1.6;margin:12px 0 0}
+.document-fields{display:flex;flex-direction:column}.document-fields mat-form-field{width:100%}
+.goods-lines{padding-top:24px}
+.choices-products{max-height:200px;padding-bottom:12px}
+.receipt-lines{min-width:770px}.receipt-lines mat-form-field{width:200px}
+.post-bar{display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;border-top:1px solid var(--em-line);padding:22px 0 4px}
+.post-bar mat-checkbox{max-width:540px}.post-bar button{max-width:100%;white-space:normal;min-height:42px}
+.form-help{font-size:12px;line-height:1.6;color:var(--em-muted)}
+.history-panel{margin-top:24px}.history-heading{padding:22px 22px 2px}
+.history-heading p{font-size:12px;color:var(--em-muted);line-height:1.6}
+.history-table{min-width:810px}.detail-panel{margin-top:22px}.detail-panel .history-heading{padding-bottom:14px}
+.review-warning{border:1px solid #e6b35e;background:#fffaef;border-radius:12px;padding:18px;margin-bottom:24px}
+.review-warning p{line-height:1.7;font-size:13px}.review-warning button{margin:8px 10px 0 0}
+@media(max-width:850px){.picker-grid{grid-template-columns:1fr}.receipt-editor{padding:16px}.picker-panel{padding:15px}.post-bar{display:block}.post-bar button{margin-top:16px}}

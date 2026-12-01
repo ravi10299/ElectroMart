@@ -20,6 +20,6 @@ public final class PurchaseModels {
     public record Receipt(Summary summary,List<Line> items,boolean replayed) {
         public Receipt { items=List.copyOf(items); }
     }
-    public record Query(int page,int size) { }
+    public record Query(int page,int size,String search) { }
     public record Page<T>(List<T> items,int page,int size,long totalElements) { }
 }
