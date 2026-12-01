@@ -6,6 +6,10 @@
 
 Electrical Shop Management System using Java, Spring Boot, Angular and MySQL for products, inventory, billing, customers, suppliers and sales.
 
+## E-commerce expansion — Phase 2 backend (feature branch)
+
+An additive, **review-stage** storefront foundation lives in [STOREFRONT.md](docs/STOREFRONT.md). Flyway V7 adds opt-in public product listings and image metadata; Admin/Manager may create/version/publish listings, while guests can read published active products, categories and current retail prices through exact GET routes. No customer registration, public Angular shopping pages, image upload/serving, cart, orders, checkout or payments are implemented yet. **Do not deploy or merge before CI verification.**
+
 ## Current implementation
 
 The **authentication, product catalogue, and pricing/barcode milestones** are available in [backend](backend/README.md) and [frontend](frontend/README.md): Java 21, Spring Boot 4.2.0, MySQL/Flyway, local first-Admin provisioning, CSRF-protected login/refresh/logout, RS256 JWTs, current-session authorization, logout-all and password change. Angular 21 and Angular Material provide login, an account workspace, password change and catalogue screens. Admin/Manager can create, edit and deactivate products, categories, brands, units and tax rates; Cashier can read the active catalogue, current selling prices and active barcode identifiers. Admin/Manager can set retail/wholesale prices with a reason, inspect revision history, and assign/generate/deactivate barcodes. See [implemented authentication](docs/AUTHENTICATION.md) and [catalogue behavior](docs/CATALOGUE.md) for exact code and request flows; [pricing and barcodes](docs/PRICING_AND_BARCODES.md) describes the new selling-details screens.
