@@ -190,7 +190,14 @@ export class AuthService {
   }
 
   accessTokenFor(url: string): string | null {
-    return this.isApiRequest(url) && !this.isPublicAuthRequest(url) ? this.access : null;
+    if (!this.isApiRequest(url) || this.isPublicAuthRequest(url)) return null;
+    // Guest catalog reads must not attach the staff bearer credential.
+    try {
+      const path = new URL(url, this.browser.origin).pathname;
+      if (path === '/api/v1/storefront/categories' || path === '/api/v1/storefront/products'
+        || /^\\/api\\/v1\\/storefront\\/products\\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) return null;
+    } catch { return null; }
+    return this.access;
   }
 
   requestGeneration(): number { return this.generation; }
