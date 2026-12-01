@@ -5,10 +5,10 @@ This is the first physical stock-control increment, **not** a complete purchasin
 ## Shop workflow
 
 1. Sign in as Admin or Manager. Open **Inventory** and search for a product.
-2. **Not counted** means no stock count has ever been posted; it is not a confirmed zero quantity.
+2. **No stock recorded** means no opening count or goods receipt has created a balance. The separate `counted` flag reports whether a physical verification has been posted.
 3. Click **View / count**, enter the **total physical quantity currently present** in that product's base unit, not the difference. PCS/BOX require whole numbers; MTR can be fractional to six places.
 4. Enter an explicit reason (opening stock, verification, discrepancy) and post the count once. The server computes the difference, records an immutable count receipt, writes a movement if the difference is nonzero, and audits the actor and timestamp.
-5. Review the resulting balance and movement history. Cashiers can read active product balances and movement quantities, but cannot post or see internal count reasons.
+5. Review the resulting balance and movement history. Cashiers can read active product balances and movement quantities, but cannot post or see internal count reasons or supplier receipt references.
 
 For example: initially not counted, first count 25 PCS -> +25 movement. Later physical count 23 PCS -> -2 movement. These are corrections from observed physical quantities **not** supplier purchases or customer sales; investigate shortages rather than interpreting them as revenue.
 
@@ -28,9 +28,11 @@ The same key+actor+payload+original version is safely replayed without another m
 
 ## Persistence and permissions
 
+V6 now extends the V5 movement table to link supplier goods receipt lines. Read-only inventory movement projections distinguish `sourceType: "PHYSICAL_COUNT"` and `"GOODS_RECEIPT"`, with nullable `adjustmentId` and `receiptLineId` respectively. A supplier receipt increases stock without a physical count; `recorded` indicates that a balance exists, while `counted` is true only after an actual physical count. See [supplier receiving](SUPPLIERS_AND_RECEIVING.md).
+
 Flyway **V5** creates `stock_balances`, `stock_adjustments`, and `stock_movements` without seeding quantities or modifying V1–V4. A single shop+product balance is stored with quantity and version. Each physical count is recorded, even when it doesn't change quantity; only nonzero deltas produce movements. Product active references, Admin/Manager write permission, current authentication and immutable reason are validated. A shared catalogue coordination lock serializes count posting with product deactivation and pricing changes. Count, balance, movement and audit entries commit atomically.
 
-Runtime grants are `INSERT, UPDATE` on balances and `INSERT` only on the two append-only tables. Existing schema SELECT grants apply. No UPDATE/DELETE ledger permissions, no cost, no direct stock writes outside audited counts. Purchase receipts, sales, returns, stock valuation, low-stock alerts, extra unit conversion, disconnected POS and printer workflows remain separate future milestones.
+Runtime grants are `INSERT, UPDATE` on balances and `INSERT` only on the two append-only tables. Existing schema SELECT grants apply. No UPDATE/DELETE ledger permissions, no cost, no direct stock writes outside audited counts. Supplier goods receipts (V6) now contribute positive stock movements. Sales, returns, stock valuation, low-stock alerts, extra unit conversion, disconnected POS and printer workflows remain separate future milestones.
 
 ## Windows upgrade
 

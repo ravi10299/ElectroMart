@@ -67,7 +67,7 @@ test('inventory: opening count, adjustment history and reload preserve confirmed
   });
 
   await page.goto('/inventory');
-  await expect(page.getByText('Not counted', { exact: true })).toBeVisible();
+  await expect(page.getByText('No stock recorded', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'View / count' }).click();
   await page.getByRole('textbox', { name: 'Counted quantity (PCS)' }).fill('12');
   await page.getByRole('textbox', { name: 'Reason for count' }).fill('Opening stock');

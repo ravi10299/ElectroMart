@@ -1,5 +1,8 @@
 # ElectroMart
 
+**Supplier and goods receiving milestone (V6):** supplier management, idempotent goods-receipt stock posting and linked stock movement history are implemented. Full statutory GST purchasing, payables, costing, sales, billing and returns are not yet implemented. See [Suppliers and goods receiving](docs/SUPPLIERS_AND_RECEIVING.md) and [Windows upgrade](docs/DEVELOPMENT_SETUP.md).
+
+
 **New stock milestone:** physical count and movement records are implemented separately from purchasing, billing and costing. See [Inventory](docs/INVENTORY.md).
 
 Electrical Shop Management System using Java, Spring Boot, Angular and MySQL for products, inventory, billing, customers, suppliers and sales.

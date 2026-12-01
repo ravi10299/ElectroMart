@@ -2,9 +2,9 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ElectroMart API",
-    "version": "1.3.0",
-    "description": "Implemented: seven authentication, 25 catalogue metadata and seven product pricing/barcode operations, 39 of the 103 documented API operations. The remaining 64 operations remain design drafts and are denied by the backend. Pricing uses immutable base-unit INR revisions with explicit tax basis, manual/generated identifier assignment, deactivation and exact active lookup. Catalogue/trade identifiers, versions and amounts are lossless JSON strings; authentication numeric IDs are unchanged. JSON representation is valid YAML 1.2. Read PRICING_AND_BARCODES.md, CATALOGUE.md, API_DESIGN.md and the matching repository CI run for implementation and verification scope.",
-    "x-implementation-status": "auth-catalogue-metadata-pricing-and-barcodes-implemented; remaining-business-draft"
+    "version": "1.6.0",
+    "description": "Implemented: seven authentication, 25 catalogue, seven pricing/barcode, three physical inventory, five supplier and three goods receipt routes. Full financial purchase invoices, GST/payment/payable accounting, sales, return and other remaining business routes are draft-denied. Physical counts and receipt quantities are exact decimal strings and share one auditable stock ledger. Supplier tax identifiers are format-only. See SUPPLIERS_AND_RECEIVING.md, INVENTORY.md, API_DESIGN.md and matching CI.",
+    "x-implementation-status": "auth-catalogue-prices-inventory-suppliers-receiving-implemented; full-financial-business-draft"
   },
   "servers": [
     {
@@ -3516,7 +3516,18 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3526,27 +3537,13 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Supplier"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
+                          "$ref": "#/components/schemas/SupplierPage"
                         }
                       }
                     }
@@ -3556,99 +3553,52 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [
           {
-            "name": "page",
             "in": "query",
+            "name": "page",
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
           {
-            "name": "size",
             "in": "query",
+            "name": "size",
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -3657,21 +3607,25 @@
             }
           },
           {
-            "name": "sort",
             "in": "query",
+            "name": "search",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             }
           },
           {
-            "name": "search",
             "in": "query",
+            "name": "active",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Admin/Manager only; list suppliers, active and inactive; supplier GSTIN is not verified."
       },
       "post": {
         "summary": "Create Supplier",
@@ -3684,7 +3638,18 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3694,6 +3659,10 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -3706,84 +3675,34 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [],
@@ -3797,7 +3716,8 @@
             }
           }
         },
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Admin/Manager only. Supplier with optional contact/GSTIN; duplicate GSTIN including inactive suppliers returns 409."
       }
     },
     "/suppliers/{id}": {
@@ -3812,7 +3732,18 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3822,6 +3753,10 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -3834,99 +3769,43 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
+            "$ref": "#/components/parameters/CatalogId"
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Supplier details (Admin/Manager); optional GSTIN was not verified."
       },
       "put": {
         "summary": "Update Supplier",
@@ -3939,7 +3818,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3949,6 +3842,10 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -3961,96 +3858,42 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
           }
         ],
         "requestBody": {
@@ -4063,7 +3906,8 @@
             }
           }
         },
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Optimistic If-Match. Inactive suppliers cannot be edited."
       }
     },
     "/suppliers/{id}/deactivate": {
@@ -4078,7 +3922,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4088,6 +3946,10 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/Supplier"
@@ -4100,99 +3962,46 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
+            "$ref": "#/components/parameters/CatalogId"
+          },
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Soft deactivate while preserving posted receipt history; requires If-Match."
       }
     },
     "/customers": {
@@ -8777,11 +8586,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         }
       }
@@ -8845,11 +8654,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "parameters": [
@@ -8935,11 +8744,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "parameters": [
@@ -9008,11 +8817,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "parameters": [
@@ -9083,11 +8892,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         }
       }
@@ -9132,11 +8941,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         }
       }
@@ -9193,11 +9002,11 @@
           "429": {
             "$ref": "#/components/responses/AuthError429"
           },
-          "503": {
-            "$ref": "#/components/responses/AuthError503"
-          },
           "500": {
             "$ref": "#/components/responses/AuthError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError503"
           }
         },
         "requestBody": {
@@ -9619,7 +9428,18 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9629,27 +9449,13 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Object"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
+                          "$ref": "#/components/schemas/StockBalancePage"
                         }
                       }
                     }
@@ -9659,99 +9465,52 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [
           {
-            "name": "page",
             "in": "query",
+            "name": "page",
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
           {
-            "name": "size",
             "in": "query",
+            "name": "size",
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -9760,21 +9519,17 @@
             }
           },
           {
-            "name": "sort",
             "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "search",
-            "in": "query",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Read recorded balances and explicit counted flags. Cashier sees active products only."
       }
     },
     "/inventory/movements": {
@@ -9789,7 +9544,18 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9799,27 +9565,13 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/Object"
-                              }
-                            },
-                            "page": {
-                              "type": "integer"
-                            },
-                            "size": {
-                              "type": "integer"
-                            },
-                            "totalElements": {
-                              "type": "integer",
-                              "format": "int64"
-                            }
-                          }
+                          "$ref": "#/components/schemas/StockMovementPage"
                         }
                       }
                     }
@@ -9829,99 +9581,52 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [
           {
-            "name": "page",
             "in": "query",
+            "name": "page",
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 0,
+              "maximum": 10000,
               "default": 0
             }
           },
           {
-            "name": "size",
             "in": "query",
+            "name": "size",
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -9930,21 +9635,16 @@
             }
           },
           {
-            "name": "sort",
             "in": "query",
+            "name": "productId",
+            "required": true,
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/CatalogId"
             }
           }
         ],
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Read count or goods-receipt quantity movements. Cashier sees reason=null."
       }
     },
     "/inventory/adjustments": {
@@ -9959,7 +9659,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/CatalogETag"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -9969,9 +9683,13 @@
                     },
                     {
                       "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
                       "properties": {
                         "data": {
-                          "$ref": "#/components/schemas/Object"
+                          "$ref": "#/components/schemas/PhysicalCountResult"
                         }
                       }
                     }
@@ -9981,95 +9699,49 @@
             }
           },
           "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError400"
           },
           "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError401"
           },
           "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError403"
           },
           "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError404"
           },
           "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError409"
           },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
           },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
           },
           "500": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
           }
         },
         "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogIfMatch"
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
             "schema": {
               "type": "string",
-              "maxLength": 100
-            }
+              "format": "uuid"
+            },
+            "description": "Random UUID. Unique per shop and actor. Replay of same payload is safe."
           }
         ],
         "requestBody": {
@@ -10077,12 +9749,13 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Adjustment"
+                "$ref": "#/components/schemas/PhysicalCountInput"
               }
             }
           }
         },
-        "x-implementation-status": "draft-denied"
+        "x-implementation-status": "implemented",
+        "description": "Admin/Manager only. Idempotent physical quantity count; store adjustment and optional nonzero movement with audit."
       }
     },
     "/barcodes/lookup": {
@@ -12323,6 +11996,313 @@
           }
         }
       }
+    },
+    "/purchases/receipts": {
+      "get": {
+        "summary": "List received goods",
+        "operationId": "get_goods_receipts",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permission": "purchases:read + costs:read",
+        "x-implementation-status": "implemented",
+        "description": "Admin/Manager only. Shop-scoped immutable goods receipt history. Reference amounts are not statutory payables.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/GoodsReceiptPage"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Receive physically delivered stock",
+        "operationId": "post_goods_receipt",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permission": "purchases:post + costs:read",
+        "x-implementation-status": "implemented",
+        "description": "Atomic immutable goods receipt, positive stock movements and audit. No GST tax invoice, liability or payment. Same actor+shop UUID and payload replays safely; duplicate supplier reference is rejected.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Random UUID. Unique per shop and actor. Replay of same payload is safe."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/GoodsReceipt"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsReceiptInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchases/receipts/{id}": {
+      "get": {
+        "summary": "Read received goods snapshot",
+        "operationId": "get_goods_receipt",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permission": "purchases:read + costs:read",
+        "x-implementation-status": "implemented",
+        "description": "Read shop-scoped supplier and product snapshots, with four-decimal reference costs, not a tax invoice.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully authorized request, no-store response.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/AuthCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/AuthPragma"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/AuthCorrelationId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Envelope"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "message",
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/GoodsReceipt"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "428": {
+            "$ref": "#/components/responses/CatalogError428"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13222,62 +13202,78 @@
       },
       "SupplierInput": {
         "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "gstin": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          }
-        },
+        "additionalProperties": false,
         "required": [
           "name"
-        ]
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30
+          },
+          "gstin": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 15,
+            "pattern": "^[A-Z0-9]{15}$"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        }
       },
       "Supplier": {
         "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "gstin",
+          "address",
+          "active",
+          "version"
+        ],
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "$ref": "#/components/schemas/CatalogId"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "phone": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30
           },
           "gstin": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 15,
+            "pattern": "^[A-Z0-9]{15}$"
           },
           "address": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
           },
           "active": {
             "type": "boolean"
           },
-          "total": {
-            "type": "string",
-            "pattern": "^-?[0-9]+(\\.[0-9]{1,4})?$"
-          },
           "version": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/CatalogVersion"
           }
-        },
-        "required": [
-          "id"
-        ]
+        }
       },
       "CustomerInput": {
         "type": "object",
@@ -15155,6 +15151,618 @@
         "type": "string",
         "minLength": 1,
         "description": "Surrounding whitespace is stripped before the 1-255 Unicode-code-point length check. Controls and malformed Unicode are rejected. The raw input remains bounded by the 32768-byte request limit; the normalized value is retained as the change reason."
+      },
+      "SupplierPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Supplier"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SupplierResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "message",
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Supplier"
+              }
+            }
+          }
+        ]
+      },
+      "SupplierPageResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "message",
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SupplierPage"
+              }
+            }
+          }
+        ]
+      },
+      "GoodsReceiptLineInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "quantity",
+          "unitCost"
+        ],
+        "properties": {
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "quantity": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,6})?$(?![\\s\\S])",
+            "maxLength": 16
+          },
+          "unitCost": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,4})?$(?![\\s\\S])",
+            "maxLength": 15
+          }
+        }
+      },
+      "GoodsReceiptInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "supplierId",
+          "documentReference",
+          "documentDate",
+          "items"
+        ],
+        "properties": {
+          "supplierId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "documentReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/GoodsReceiptLineInput"
+            }
+          }
+        }
+      },
+      "GoodsReceiptSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "supplierId",
+          "supplierName",
+          "documentReference",
+          "documentDate",
+          "totalCost",
+          "lineCount",
+          "postedAt"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "supplierId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "supplierName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "documentReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "totalCost": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})\\.[0-9]{4}$(?![\\s\\S])",
+            "maxLength": 20
+          },
+          "lineCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GoodsReceiptLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "productId",
+          "sku",
+          "productName",
+          "unitCode",
+          "quantity",
+          "unitCost",
+          "lineTotal"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "productName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitCode": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "quantity": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,12})\\.[0-9]{6}$(?![\\s\\S])",
+            "maxLength": 21
+          },
+          "unitCost": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})\\.[0-9]{4}$(?![\\s\\S])",
+            "maxLength": 20
+          },
+          "lineTotal": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})\\.[0-9]{4}$(?![\\s\\S])",
+            "maxLength": 20
+          }
+        }
+      },
+      "GoodsReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "summary",
+          "items",
+          "replayed"
+        ],
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/GoodsReceiptSummary"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoodsReceiptLine"
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GoodsReceiptPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoodsReceiptSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockBalance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "sku",
+          "name",
+          "unitCode",
+          "fractional",
+          "active",
+          "recorded",
+          "counted",
+          "quantity",
+          "version"
+        ],
+        "properties": {
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitCode": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "fractional": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "recorded": {
+            "type": "boolean"
+          },
+          "counted": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,12})\\.[0-9]{6}$(?![\\s\\S])",
+            "maxLength": 21
+          },
+          "version": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          }
+        }
+      },
+      "StockMovement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "productId",
+          "adjustmentId",
+          "receiptLineId",
+          "sourceType",
+          "delta",
+          "balanceAfter",
+          "occurredAt",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "adjustmentId": {
+            "$ref": "#/components/schemas/CatalogId",
+            "nullable": true
+          },
+          "receiptLineId": {
+            "$ref": "#/components/schemas/CatalogId",
+            "nullable": true
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "PHYSICAL_COUNT",
+              "GOODS_RECEIPT"
+            ]
+          },
+          "delta": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]{0,12})\\.[0-9]{6}$(?![\\s\\S])"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,12})\\.[0-9]{6}$(?![\\s\\S])",
+            "maxLength": 21
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PhysicalCountInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "countedQuantity",
+          "reason"
+        ],
+        "properties": {
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "countedQuantity": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,12})(?:\\.[0-9]{1,6})?$(?![\\s\\S])"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      },
+      "PhysicalCountResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "adjustmentId",
+          "productId",
+          "beforeQuantity",
+          "afterQuantity",
+          "delta",
+          "balanceVersion",
+          "postedAt",
+          "replayed"
+        ],
+        "properties": {
+          "adjustmentId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "productId": {
+            "$ref": "#/components/schemas/CatalogId"
+          },
+          "beforeQuantity": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,12})\\.[0-9]{6}$(?![\\s\\S])",
+            "maxLength": 21
+          },
+          "afterQuantity": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,12})\\.[0-9]{6}$(?![\\s\\S])",
+            "maxLength": 21
+          },
+          "delta": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]{0,12})\\.[0-9]{6}$(?![\\s\\S])"
+          },
+          "balanceVersion": {
+            "$ref": "#/components/schemas/CatalogVersion"
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StockBalancePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockBalance"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockMovementPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockMovement"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "GoodsReceiptResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "message",
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/GoodsReceipt"
+              }
+            }
+          }
+        ]
+      },
+      "GoodsReceiptPageResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "message",
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/GoodsReceiptPage"
+              }
+            }
+          }
+        ]
+      },
+      "StockBalancePageResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "message",
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/StockBalancePage"
+              }
+            }
+          }
+        ]
+      },
+      "StockMovementPageResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "message",
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/StockMovementPage"
+              }
+            }
+          }
+        ]
+      },
+      "PhysicalCountResultResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          {
+            "type": "object",
+            "required": [
+              "message",
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/PhysicalCountResult"
+              }
+            }
+          }
+        ]
       }
     },
     "parameters": {

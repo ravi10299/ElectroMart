@@ -3,6 +3,10 @@ MySQL / InnoDB / utf8mb4 / UTC. Database: electromart_db.
 
 Authoritative schema migrations live in backend/src/main/resources/db/migration as versioned Flyway files. This directory contains operational scripts, not a competing schema. Keep applied migrations immutable; configure credentials externally and separate development/test/production identities. Validate upgrades and recovery on disposable MySQL before production.
 
+## V6 supplier and goods receipt upgrade
+
+Flyway V6 adds supplier masters and immutable goods receipt headers/lines, extending the V5 stock movement ledger with nullable `receipt_line_id` and exactly-one-source CHECK. Existing V1–V5 records are preserved. After Flyway migrates, execute `source database/enable-suppliers-purchases-local.sql;` in MySQL as root from the repository root. It grants supplier INSERT/UPDATE and receipt/line INSERT-only; stock receiving also needs existing V5 balance/movement grants. No default supplier, shop product, tax rate, invoice, payable or stock receipt is seeded. See [receiving design](../docs/SUPPLIERS_AND_RECEIVING.md).
+
 ## V5 stock counts
 
 Flyway V5 adds `stock_balances`, `stock_adjustments` and `stock_movements`. After migration, execute `source database/enable-inventory-local.sql;` from MySQL as local root (in repository root). It allows INSERT/UPDATE balances and INSERT-only count/movement history for runtime. No seed balances, direct sales, purchases or cost postings are included. See [inventory documentation](../docs/INVENTORY.md).

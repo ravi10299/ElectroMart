@@ -1,6 +1,6 @@
 # ElectroMart backend
 
-Inventory V5 supports stock balance reads, movement history and idempotent physical-count posting, with server-side roles and audit. Purchases, sales and valuation remain unimplemented; see [Inventory](../docs/INVENTORY.md).
+Inventory V5 supports physical counts and stock balances. V6 adds role-restricted supplier CRUD and immutable idempotent goods receipt posting with positive stock movements. Full tax invoices, payables, payments, sales and valuation remain unimplemented; see [Suppliers and goods receiving](../docs/SUPPLIERS_AND_RECEIVING.md).
 
 Java 21 / Spring Boot 4.2.0 / Maven / MySQL / Flyway. Maven coordinates: `com.electromart:electromart:0.1.0-SNAPSHOT`; application package: `com.electromart`.
 

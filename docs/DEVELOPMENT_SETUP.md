@@ -1,5 +1,55 @@
 # ElectroMart local development setup
 
+## Continue after inventory is working
+
+V6 adds a supplier directory and an internal goods-receipt workflow that increases inventory. This is **not** full GST purchase invoicing or payables. Before upgrading, stop the running backend and Angular terminals with **Ctrl+C**. Preserve the existing shop database, first Admin, MySQL passwords and JWT signing keys.
+
+From PowerShell:
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart'
+git pull --ff-only origin main
+git status -sb
+Set-Location backend
+.\scripts\start-local.ps1 -Mode migrate
+```
+
+Enter your previously saved `electromart_app` and `electromart_migrator` passwords at masked prompts. Flyway applies pending **V6** and validates **all six** migration versions before exiting normally with `BUILD SUCCESS`. This does not start an HTTP server, reset the Admin or change any existing receipt/stock data.
+
+Return to repo root and log in to local MySQL as root:
+
+```powershell
+Set-Location ..
+mysql -u root -p
+```
+
+Inside `mysql>`:
+
+```sql
+source database/enable-suppliers-purchases-local.sql;
+exit
+```
+
+This adds only runtime INSERT/UPDATE on suppliers and INSERT on goods receipt headers/lines. The previously applied inventory grants from V5 are also required. **If you skipped V5's local grant script**, after migrating V6 run `source database/enable-inventory-local.sql;` before the V6 grant script (both from the repository root in MySQL). Neither script removes prior data or rotates passwords. Existing V1–V5 migrations and keys must not be edited.
+
+Start backend (keep window open):
+
+```powershell
+Set-Location backend
+.\scripts\start-local.ps1 -BrowserOrigin 'http://localhost:4200'
+```
+
+In a separate PowerShell window:
+
+```powershell
+Set-Location 'C:\Users\raviv\Desktop\ElectroMart\ElectroMart\frontend'
+npm.cmd start
+```
+
+Open `http://localhost:4200`, sign in with existing Admin, choose **Suppliers** and **Receive goods**. Create a supplier, and test a very small **verified physical delivery** in the receiving form before larger entries. The reference cost register is not a GST invoice, payable or payment ledger. Check [supplier and receipt rules](SUPPLIERS_AND_RECEIVING.md). If the backend is unresponsive, `Invoke-RestMethod -Uri 'http://localhost:8080/actuator/health'` should return `UP`.
+
+## Previous milestone: physical stock counts
+
 ## Continue after pricing and barcodes are working
 
 Physical stock count inventory V5 adds shop-scoped balances and audited movement history. Stop backend and Angular with **Ctrl+C** before upgrading. Preserve existing Admin, MySQL passwords, catalogue data and signing keys.

@@ -5,6 +5,8 @@ Implementation status: [Flyway V1](../backend/src/main/resources/db/migration/V1
 
 V5 adds a physical-count-only implementation of `stock_balances`, `stock_adjustments` and `stock_movements`. The dictionary below remains the broader target; the V5 balance does not yet carry average cost or purchase/sale sources. Future posting modules must extend the schema without rewriting applied migrations. See [inventory contract](INVENTORY.md).
 
+V6 implements supplier masters and two dedicated **goods-receiving** tables, and extends the stock ledger to support either physical count or goods receipt source. It does **not** create the future full `purchases`/`purchase_items` financial/tax entities in the earlier 41-table target design. No recoverable tax, payable, weighted-average cost or GST invoice is computed. The authoritative V6 DDL and [supplier/receiving behavior](SUPPLIERS_AND_RECEIVING.md) supersede this draft's supplier/stock column lists.
+
 ## Conventions
 MySQL InnoDB, electromart_db, utf8mb4, UTC, 3NF with controlled snapshots and balance caches. Every table has id BIGINT AUTO_INCREMENT PRIMARY KEY. FK means BIGINT foreign key; UQ means unique constraint; M = DECIMAL(19,4), Q = DECIMAL(19,6). Fields are NOT NULL unless marked NULL. Add created_at and updated_at DATETIME(6), created_by and updated_by nullable FK users to mutable business records where applicable; append-only ledgers omit update fields. Index all foreign keys unless covered by a leading composite index. Avoid duplicate indexes. Default FK deletion RESTRICT; no cascade deletion of posted history. Explicit defaults, check constraints and migration order will be implemented and tested in Flyway.
 
