@@ -87,7 +87,7 @@ test('inventory: opening count, adjustment history and reload preserve confirmed
   await expect(page.getByRole('button', { name: 'Post count' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'I have checked both' })).toBeEnabled();
   await page.getByRole('button', { name: 'I have checked both' }).click();
-  await expect(page.getByText('11.000000', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Stock balance table' }).getByText('11.000000', { exact: true })).toBeVisible();
   await expectNoPageOverflow(page);
   expect(writes).toHaveLength(2);
 });
