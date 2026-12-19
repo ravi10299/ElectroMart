@@ -1,0 +1,259 @@
+<div class="categories-page">
+  <div class="page-heading">
+    <div>
+      <h1>Category Management</h1>
+
+      <p>Organize your electrical and electronic products.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="busy() || showForm()"
+      (click)="openCreate()"
+    >
+      + Add Category
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert danger" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Category Create and Edit Form -->
+
+  @if (showForm()) {
+    <section class="card editor-card">
+      <div class="card-heading">
+        <h2>
+          {{ selectedCategory() ? 'Edit Category' : 'Add New Category' }}
+        </h2>
+
+        <button type="button" class="btn secondary" [disabled]="saving()" (click)="closeForm()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+        <fieldset [disabled]="saving()">
+          <div class="form-group">
+            <label for="name"> Category Name * </label>
+
+            <input
+              id="name"
+              type="text"
+              formControlName="name"
+              placeholder="Enter category name"
+              maxlength="100"
+            />
+
+            @if (categoryForm.controls.name.touched && categoryForm.controls.name.invalid) {
+              <small class="field-error"> Please enter a valid category name. </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="description"> Description </label>
+
+            <textarea
+              id="description"
+              formControlName="description"
+              placeholder="Enter category description"
+              rows="4"
+              maxlength="500"
+            ></textarea>
+
+            <small class="character-count">
+              {{ categoryForm.controls.description.value.length }}
+              / 500 characters
+            </small>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn secondary" (click)="closeForm()">Cancel</button>
+
+            <button type="submit" class="btn primary" [disabled]="busy()">
+              @if (saving()) {
+                Saving...
+              } @else {
+                {{ selectedCategory() ? 'Save Changes' : 'Create Category' }}
+              }
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <!-- Category List -->
+
+  <section class="card">
+    <div class="table-toolbar">
+      <div>
+        <h2>All Categories</h2>
+
+        <p>
+          Total categories:
+          {{ pageData()?.totalElements ?? 0 }}
+        </p>
+      </div>
+
+      <form class="search-form" [formGroup]="searchForm" (ngSubmit)="searchCategories()">
+        <input
+          type="text"
+          formControlName="search"
+          placeholder="Search categories..."
+          aria-label="Search categories"
+          maxlength="100"
+        />
+
+        <button type="submit" class="btn primary" [disabled]="busy() || showForm()">Search</button>
+
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="busy() || showForm()"
+          (click)="clearSearch()"
+        >
+          Clear
+        </button>
+      </form>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading categories...</div>
+    } @else if (pageData(); as result) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+
+              <th>Category Name</th>
+
+              <th>Description</th>
+
+              <th>Status</th>
+
+              <th>Created At</th>
+
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (category of result.content; track category.id) {
+              <tr>
+                <td>#{{ category.id }}</td>
+
+                <td>
+                  <div class="category-info">
+                    <div class="category-icon">
+                      {{ category.name.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <strong>{{ category.name }}</strong>
+                  </div>
+                </td>
+
+                <td class="description-cell">
+                  {{ category.description || '—' }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="category.active"
+                    [class.inactive]="!category.active"
+                  >
+                    {{ category.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  {{ category.createdAt | date: 'dd MMM yyyy' }}
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+                    <button
+                      type="button"
+                      class="btn small edit"
+                      [disabled]="busy() || showForm()"
+                      (click)="openEdit(category)"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn small"
+                      [class.disable]="category.active"
+                      [class.enable]="!category.active"
+                      [disabled]="busy() || showForm()"
+                      (click)="toggleStatus(category)"
+                    >
+                      {{ category.active ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-state">No categories found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+
+      <div class="pagination">
+        <span>
+          @if (result.totalPages > 0) {
+            Page {{ result.page + 1 }} of {{ result.totalPages }}
+          } @else {
+            No records
+          }
+        </span>
+
+        <div class="pagination-buttons">
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.first || busy() || showForm()"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.last || busy() || showForm()"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <p>Unable to display categories.</p>
+
+        <button type="button" class="btn primary" [disabled]="busy()" (click)="loadCategories()">
+          Retry
+        </button>
+      </div>
+    }
+  </section>
+</div>

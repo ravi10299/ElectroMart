@@ -1,0 +1,708 @@
+<div class="purchases-page">
+  <div class="page-heading">
+    <div>
+      <h1>Purchase Management</h1>
+      <p>Manage supplier invoices and receive inventory stock.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="showForm() || saving() || loading() || detailLoading()"
+      (click)="openCreate()"
+    >
+      + New Purchase
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (actionError()) {
+    <div class="alert danger" role="alert">
+      {{ actionError() }}
+    </div>
+  }
+
+  <!-- New Purchase Form -->
+
+  @if (showForm()) {
+    <section class="card editor-card">
+      <div class="card-heading">
+        <h2>Create Purchase Invoice</h2>
+
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="saving() || supplierLoading() || productLoading()"
+          (click)="closeForm()"
+        >
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="savePurchase()">
+        <fieldset [disabled]="saving()">
+          <h3 class="section-title">Invoice Information</h3>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="invoiceNumber"> Supplier Invoice Number * </label>
+
+              <input
+                id="invoiceNumber"
+                formControlName="invoiceNumber"
+                placeholder="INV-PUR-001"
+                maxlength="80"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="purchaseDate"> Purchase Date * </label>
+
+              <input id="purchaseDate" type="date" formControlName="purchaseDate" [max]="today" />
+            </div>
+          </div>
+
+          <!-- Supplier Selection -->
+
+          <h3 class="section-title">Select Supplier</h3>
+
+          @if (selectedSupplier(); as supplier) {
+            <div class="selected-supplier">
+              <strong>{{ supplier.companyName }}</strong>
+
+              <span>
+                {{ supplier.supplierCode }} |
+                {{ supplier.phone || 'No phone' }}
+              </span>
+            </div>
+          } @else {
+            <p class="muted">No supplier selected.</p>
+          }
+
+          <div class="search-bar">
+            <input
+              [formControl]="supplierSearch"
+              placeholder="Search supplier name or code..."
+              aria-label="Search suppliers"
+              maxlength="150"
+            />
+
+            <button
+              type="button"
+              class="btn primary"
+              [disabled]="supplierLoading()"
+              (click)="searchSuppliers()"
+            >
+              Search
+            </button>
+          </div>
+
+          @if (supplierError()) {
+            <div class="alert danger">
+              {{ supplierError() }}
+
+              <button type="button" class="btn secondary" (click)="loadSuppliers()">Retry</button>
+            </div>
+          }
+
+          @if (supplierLoading()) {
+            <p class="muted">Loading suppliers...</p>
+          } @else if (supplierPage(); as result) {
+            <div class="selection-grid">
+              @for (supplier of result.content; track supplier.id) {
+                <button
+                  type="button"
+                  class="selection-card"
+                  [class.selected]="selectedSupplier()?.id === supplier.id"
+                  (click)="selectSupplier(supplier)"
+                >
+                  <strong>{{ supplier.companyName }}</strong>
+
+                  <small>{{ supplier.supplierCode }}</small>
+                </button>
+              } @empty {
+                <p>No active suppliers found.</p>
+              }
+            </div>
+
+            <div class="pagination">
+              <span> {{ result.totalElements }} matching suppliers </span>
+
+              <div>
+                <button
+                  type="button"
+                  class="btn secondary"
+                  [disabled]="result.first"
+                  (click)="loadSuppliers(result.page - 1)"
+                >
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  class="btn secondary"
+                  [disabled]="result.last"
+                  (click)="loadSuppliers(result.page + 1)"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Product Selection -->
+
+          <h3 class="section-title">Add Products</h3>
+
+          <div class="search-bar">
+            <input
+              [formControl]="productSearch"
+              placeholder="Search product name, SKU or barcode..."
+              aria-label="Search products"
+              maxlength="150"
+            />
+
+            <button
+              type="button"
+              class="btn primary"
+              [disabled]="productLoading()"
+              (click)="searchProducts()"
+            >
+              Search
+            </button>
+          </div>
+
+          @if (productError()) {
+            <div class="alert danger">
+              {{ productError() }}
+
+              <button type="button" class="btn secondary" (click)="loadProducts()">Retry</button>
+            </div>
+          }
+
+          @if (productLoading()) {
+            <p class="muted">Loading products...</p>
+          } @else if (productPage(); as result) {
+            <div class="selection-grid">
+              @for (product of result.content; track product.id) {
+                <button type="button" class="selection-card" (click)="addProduct(product)">
+                  <strong>{{ product.name }}</strong>
+
+                  <small>{{ product.sku }} | {{ product.unit }}</small>
+
+                  <span class="product-price">
+                    {{ product.purchasePrice | currency: 'INR' }}
+                  </span>
+
+                  <span class="add-label">+ Add Product</span>
+                </button>
+              } @empty {
+                <p>No active products found.</p>
+              }
+            </div>
+
+            <div class="pagination">
+              <span> {{ result.totalElements }} matching products </span>
+
+              <div>
+                <button
+                  type="button"
+                  class="btn secondary"
+                  [disabled]="result.first"
+                  (click)="loadProducts(result.page - 1)"
+                >
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  class="btn secondary"
+                  [disabled]="result.last"
+                  (click)="loadProducts(result.page + 1)"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Dynamic Purchase Items -->
+
+          <h3 class="section-title">Purchase Items ({{ items.length }})</h3>
+
+          <div formArrayName="items" class="table-wrapper">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Unit</th>
+                  <th>Quantity</th>
+                  <th>Rate (₹)</th>
+                  <th>Discount (₹)</th>
+                  <th>GST (%)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (row of items.controls; track row; let i = $index) {
+                  <tr [formGroupName]="i">
+                    <td>
+                      <strong>
+                        {{ row.controls.productName.value }}
+                      </strong>
+
+                      <small class="muted">
+                        {{ row.controls.sku.value }}
+                      </small>
+                    </td>
+
+                    <td>{{ row.controls.unit.value }}</td>
+
+                    <td>
+                      <input
+                        type="number"
+                        formControlName="quantity"
+                        aria-label="Quantity"
+                        min="0.001"
+                        step="0.001"
+                      />
+                    </td>
+
+                    <td>
+                      <input
+                        type="number"
+                        formControlName="unitPrice"
+                        aria-label="Purchase rate"
+                        min="0"
+                        step="0.01"
+                      />
+                    </td>
+
+                    <td>
+                      <input
+                        type="number"
+                        formControlName="discountAmount"
+                        aria-label="Line discount"
+                        min="0"
+                        step="0.01"
+                      />
+                    </td>
+
+                    <td>
+                      <input
+                        type="number"
+                        formControlName="gstRate"
+                        aria-label="GST rate"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                      />
+                    </td>
+
+                    <td>
+                      <button type="button" class="btn danger-button" (click)="removeProduct(i)">
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="empty-state">
+                      Select products to create a purchase invoice.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Payment Information -->
+
+          <h3 class="section-title">Payment Information</h3>
+
+          <div class="payment-grid">
+            <div>
+              <div class="form-group">
+                <label for="paidAmount"> Paid Amount (₹) * </label>
+
+                <input
+                  id="paidAmount"
+                  type="number"
+                  formControlName="paidAmount"
+                  min="0"
+                  step="0.01"
+                />
+
+                <small class="muted"> Amount already paid against this invoice. </small>
+              </div>
+
+              <div class="form-group">
+                <label for="notes">Notes</label>
+
+                <textarea
+                  id="notes"
+                  formControlName="notes"
+                  rows="4"
+                  maxlength="500"
+                  placeholder="Optional purchase notes"
+                ></textarea>
+              </div>
+            </div>
+
+            @if (preview(); as totals) {
+              <div class="totals-card">
+                <div class="total-row">
+                  <span>Subtotal</span>
+                  <strong>{{ totals.subtotal | currency: 'INR' }}</strong>
+                </div>
+
+                <div class="total-row">
+                  <span>Discount</span>
+                  <strong>{{ totals.discountAmount | currency: 'INR' }}</strong>
+                </div>
+
+                <div class="total-row">
+                  <span>Taxable Amount</span>
+                  <strong>{{ totals.taxableAmount | currency: 'INR' }}</strong>
+                </div>
+
+                <div class="total-row">
+                  <span>GST Amount</span>
+                  <strong>{{ totals.taxAmount | currency: 'INR' }}</strong>
+                </div>
+
+                <div class="total-row grand-total">
+                  <span>Grand Total</span>
+                  <strong>{{ totals.grandTotal | currency: 'INR' }}</strong>
+                </div>
+
+                <div class="total-row">
+                  <span>Paid Amount</span>
+                  <strong>{{ totals.paidAmount | currency: 'INR' }}</strong>
+                </div>
+
+                <div class="total-row due-total">
+                  <span>Due Amount</span>
+                  <strong>{{ totals.dueAmount | currency: 'INR' }}</strong>
+                </div>
+              </div>
+            } @else {
+              <div class="totals-card">
+                <p class="muted">
+                  Add valid purchase items and check quantity, discounts and paid amount to
+                  calculate totals.
+                </p>
+              </div>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn secondary" (click)="closeForm()">Cancel</button>
+
+            <button
+              type="submit"
+              class="btn primary"
+              [disabled]="saving() || supplierLoading() || productLoading()"
+            >
+              {{ saving() ? 'Posting Purchase...' : 'Confirm Purchase & Update Stock' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <!-- Invoice Details -->
+
+  @if (detailLoading()) {
+    <section class="card">Loading invoice details...</section>
+  }
+
+  @if (invoice(); as detail) {
+    <section class="card invoice-card">
+      <div class="card-heading">
+        <div>
+          <h2>Purchase Invoice</h2>
+
+          <p class="muted">
+            {{ detail.summary.invoiceNumber }}
+          </p>
+        </div>
+
+        <button type="button" class="btn secondary" (click)="closeInvoice()">Close</button>
+      </div>
+
+      <div class="invoice-meta">
+        <div>
+          <span>Supplier</span>
+          <strong>{{ detail.summary.supplierName }}</strong>
+        </div>
+
+        <div>
+          <span>Purchase Date</span>
+          <strong>
+            {{ detail.summary.purchaseDate | date: 'dd MMM yyyy' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Payment Status</span>
+          <strong
+            class="status-badge"
+            [class.paid]="detail.summary.paymentStatus === 'PAID'"
+            [class.partial]="detail.summary.paymentStatus === 'PARTIAL'"
+            [class.unpaid]="detail.summary.paymentStatus === 'UNPAID'"
+          >
+            {{ detail.summary.paymentStatus }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Quantity</th>
+              <th>Rate</th>
+              <th>Discount</th>
+              <th>GST</th>
+              <th>Tax Amount</th>
+              <th>Line Total</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (item of detail.items; track item.id) {
+              <tr>
+                <td>
+                  <strong>{{ item.productName }}</strong>
+                  <small class="muted">{{ item.sku }}</small>
+                </td>
+
+                <td>{{ item.quantity }} {{ item.unit }}</td>
+
+                <td>{{ item.unitPrice | currency: 'INR' }}</td>
+
+                <td>{{ item.discountAmount | currency: 'INR' }}</td>
+
+                <td>{{ item.gstRate }}%</td>
+
+                <td>{{ item.taxAmount | currency: 'INR' }}</td>
+
+                <td>{{ item.lineTotal | currency: 'INR' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="invoice-bottom">
+        <div>
+          <h3>Notes</h3>
+
+          <p class="muted">{{ detail.notes || 'No notes' }}</p>
+        </div>
+
+        <div class="totals-card">
+          <div class="total-row">
+            <span>Subtotal</span>
+            <strong>{{ detail.summary.subtotal | currency: 'INR' }}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>Discount</span>
+            <strong>{{ detail.summary.discountAmount | currency: 'INR' }}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>Taxable Amount</span>
+            <strong>{{ detail.summary.taxableAmount | currency: 'INR' }}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>GST</span>
+            <strong>{{ detail.summary.taxAmount | currency: 'INR' }}</strong>
+          </div>
+
+          <div class="total-row grand-total">
+            <span>Grand Total</span>
+            <strong>{{ detail.summary.grandTotal | currency: 'INR' }}</strong>
+          </div>
+
+          <div class="total-row">
+            <span>Paid Amount</span>
+            <strong>{{ detail.summary.paidAmount | currency: 'INR' }}</strong>
+          </div>
+
+          <div class="total-row due-total">
+            <span>Due Amount</span>
+            <strong>{{ detail.summary.dueAmount | currency: 'INR' }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- Purchase History -->
+
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <h2>Purchase History</h2>
+
+        <p class="muted">
+          Total matching invoices:
+          {{ pageData()?.totalElements ?? 0 }}
+        </p>
+      </div>
+
+      <div class="search-bar">
+        <input
+          [formControl]="searchControl"
+          placeholder="Search invoice or supplier..."
+          aria-label="Search purchase history"
+          maxlength="150"
+        />
+
+        <button
+          type="button"
+          class="btn primary"
+          [disabled]="loading() || showForm()"
+          (click)="searchPurchases()"
+        >
+          Search
+        </button>
+
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="loading() || showForm()"
+          (click)="clearSearch()"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+
+    @if (listError()) {
+      <div class="alert danger">
+        {{ listError() }}
+
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="loading() || showForm()"
+          (click)="loadPurchases()"
+        >
+          Retry
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="empty-state">Loading purchase history...</div>
+    } @else if (pageData(); as result) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Supplier</th>
+              <th>Purchase Date</th>
+              <th>Grand Total</th>
+              <th>Paid</th>
+              <th>Due</th>
+              <th>Payment Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (purchase of result.content; track purchase.id) {
+              <tr>
+                <td>
+                  <strong>{{ purchase.invoiceNumber }}</strong>
+                </td>
+
+                <td>{{ purchase.supplierName }}</td>
+
+                <td>
+                  {{ purchase.purchaseDate | date: 'dd MMM yyyy' }}
+                </td>
+
+                <td>{{ purchase.grandTotal | currency: 'INR' }}</td>
+
+                <td>{{ purchase.paidAmount | currency: 'INR' }}</td>
+
+                <td>{{ purchase.dueAmount | currency: 'INR' }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.paid]="purchase.paymentStatus === 'PAID'"
+                    [class.partial]="purchase.paymentStatus === 'PARTIAL'"
+                    [class.unpaid]="purchase.paymentStatus === 'UNPAID'"
+                  >
+                    {{ purchase.paymentStatus }}
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="btn secondary"
+                    [disabled]="detailLoading() || showForm()"
+                    (click)="viewPurchase(purchase.id)"
+                  >
+                    View Invoice
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="empty-state">No purchase invoices found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <span>
+          @if (result.totalPages > 0) {
+            Page {{ result.page + 1 }} of {{ result.totalPages }}
+          } @else {
+            No records
+          }
+        </span>
+
+        <div>
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.first || loading() || showForm()"
+            (click)="loadPurchases(result.page - 1)"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.last || loading() || showForm()"
+            (click)="loadPurchases(result.page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

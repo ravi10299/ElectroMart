@@ -1,0 +1,549 @@
+@if (selectedProduct(); as product) {
+  <div class="heading">
+    <h1>Adjust stock</h1>
+
+    <button type="button" (click)="closeAdjustment()" [disabled]="saving()">
+      Back to inventory
+    </button>
+  </div>
+
+  <section class="panel edit" aria-label="Stock adjustment">
+    <div class="row">
+      <div>
+        <h2>{{ product.productName }}</h2>
+
+        <small> {{ product.sku }} · {{ product.categoryName }} </small>
+      </div>
+
+      <div class="balance">
+        Available
+
+        <strong>
+          {{ product.quantity | number: '1.0-3' }}
+          {{ product.unit }}
+        </strong>
+      </div>
+    </div>
+
+    <form [formGroup]="adjustmentForm" (ngSubmit)="saveAdjustment()">
+      <fieldset [disabled]="saving() || uncertainAdjustment()">
+        <label>
+          Adjustment type
+
+          <select formControlName="movementType">
+            <option value="ADJUSTMENT_IN">Stock in (+)</option>
+
+            <option value="ADJUSTMENT_OUT">Stock out (−)</option>
+
+            <option value="OPENING_STOCK">Opening stock</option>
+          </select>
+        </label>
+
+        @if (adjustmentForm.controls.movementType.value === 'OPENING_STOCK') {
+          <small> Use once for existing stock before the first movement. </small>
+        }
+
+        <label>
+          Quantity ({{ product.unit }})
+
+          <input
+            type="number"
+            formControlName="quantity"
+            min="0.001"
+            max="999999999.999"
+            step="any"
+            placeholder="Enter a positive quantity"
+            required
+          />
+        </label>
+
+        @if (adjustmentForm.controls.quantity.touched && adjustmentForm.controls.quantity.invalid) {
+          <small class="error">
+            Enter a positive quantity with up to 9 whole digits and 3 decimal places.
+          </small>
+        }
+
+        <label>
+          Reason
+
+          <textarea
+            formControlName="reason"
+            rows="3"
+            maxlength="250"
+            placeholder="For example, two bulbs damaged in transit"
+            required
+          >
+          </textarea>
+        </label>
+
+        @if (adjustmentForm.controls.reason.touched && adjustmentForm.controls.reason.invalid) {
+          <small class="error"> Enter a reason in 250 characters or fewer. </small>
+        }
+      </fieldset>
+
+      @if (actionError()) {
+        <p role="alert" class="notice error">
+          {{ actionError() }}
+        </p>
+      }
+
+      <footer>
+        <button type="button" (click)="closeAdjustment()" [disabled]="saving()">Cancel</button>
+
+        @if (uncertainAdjustment()) {
+          <button type="button" class="primary" [disabled]="busy()" (click)="retryAdjustment()">
+            {{ saving() ? 'Retrying…' : 'Retry same adjustment' }}
+          </button>
+        } @else {
+          <button type="submit" class="primary" [disabled]="busy() || !canManage()">
+            {{ saving() ? 'Saving…' : 'Save adjustment' }}
+          </button>
+        }
+      </footer>
+    </form>
+  </section>
+} @else if (historyProduct(); as product) {
+  <div class="heading">
+    <div>
+      <h1>Stock history</h1>
+
+      <p>
+        {{ product.productName }} · {{ product.sku }} ·
+        {{ product.unit }}
+      </p>
+    </div>
+
+    <button type="button" (click)="closeHistory()" [disabled]="historyLoading()">
+      Back to inventory
+    </button>
+  </div>
+
+  <section class="panel" aria-label="Stock movement history" [attr.aria-busy]="historyLoading()">
+    @if (historyLoading()) {
+      <p class="empty" role="status">Loading history…</p>
+    } @else if (historyError()) {
+      <div class="notice error" role="alert">
+        {{ historyError() }}
+
+        <button type="button" (click)="loadHistory()">Retry</button>
+      </div>
+    } @else if (historyPage(); as result) {
+      <div class="scroll" tabindex="0" role="region" aria-label="Movement details">
+        <table>
+          <thead>
+            <tr>
+              <th>Date &amp; time</th>
+              <th>Movement</th>
+              <th class="num">Change</th>
+              <th class="num">Balance</th>
+              <th>Reason / reference</th>
+              <th>Recorded by</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (movement of result.content; track movement.id) {
+              <tr>
+                <td>
+                  {{ movement.createdAt | date: 'dd MMM yyyy, HH:mm' }}
+                </td>
+
+                <td>
+                  @switch (movement.movementType) {
+                    @case ('PURCHASE_IN') {
+                      Purchase
+                    }
+
+                    @case ('OPENING_STOCK') {
+                      Opening stock
+                    }
+
+                    @case ('ADJUSTMENT_IN') {
+                      Stock in
+                    }
+
+                    @case ('ADJUSTMENT_OUT') {
+                      Stock out
+                    }
+
+                    @default {
+                      {{ movement.movementType }}
+                    }
+                  }
+                </td>
+
+                <td
+                  class="num"
+                  [class.negative]="movement.quantityChange < 0"
+                  [class.positive]="movement.quantityChange > 0"
+                >
+                  {{ movement.quantityChange > 0 ? '+' : ''
+                  }}{{ movement.quantityChange | number: '1.0-3' }}
+                </td>
+
+                <td class="num">
+                  {{ movement.balanceAfter | number: '1.0-3' }}
+                </td>
+
+                <td class="wrap">
+                  @if (movement.purchaseId != null) {
+                    <strong> Purchase #{{ movement.purchaseId }} </strong>
+                  }
+
+                  {{ movement.reason || (movement.purchaseId == null ? '—' : '') }}
+                </td>
+
+                <td>
+                  {{ movement.createdByName }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty">No stock movements recorded for this product.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (result.totalPages > 1) {
+        <footer>
+          <span> Page {{ result.page + 1 }} of {{ result.totalPages }} </span>
+
+          <button
+            type="button"
+            [disabled]="result.first || busy()"
+            (click)="loadHistory(result.page - 1)"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            [disabled]="result.last || busy()"
+            (click)="loadHistory(result.page + 1)"
+          >
+            Next
+          </button>
+        </footer>
+      }
+    }
+  </section>
+} @else {
+  <!-- Inventory heading -->
+
+  <div class="heading">
+    <div>
+      <h1>Inventory</h1>
+      <p>Stock levels across all active products</p>
+    </div>
+
+    <button type="button" [disabled]="busy()" (click)="loadInventory(pageData()?.page ?? 0)">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6" />
+      </svg>
+
+      Refresh
+    </button>
+  </div>
+
+  <!-- Inventory summary cards -->
+
+  <div class="metrics">
+    <!-- Total active products -->
+
+    <div class="metric">
+      <div>
+        Active products
+
+        <strong>
+          {{ summary()?.activeProducts ?? '—' }}
+        </strong>
+      </div>
+
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5" />
+      </svg>
+    </div>
+
+    <!-- In stock -->
+
+    <button
+      type="button"
+      class="metric green"
+      (click)="filterByStatus('IN_STOCK')"
+      [disabled]="busy()"
+      title="Filter products in stock"
+    >
+      <span>
+        In stock
+
+        <strong>
+          {{ summary()?.inStock ?? '—' }}
+        </strong>
+      </span>
+
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8 12 3 3 5-6" />
+      </svg>
+    </button>
+
+    <!-- Low stock -->
+
+    <button
+      type="button"
+      class="metric amber"
+      (click)="filterByStatus('LOW_STOCK')"
+      [disabled]="busy()"
+      title="Filter products with low stock"
+    >
+      <span>
+        Low stock
+
+        <strong>
+          {{ summary()?.lowStock ?? '—' }}
+        </strong>
+      </span>
+
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="m10.3 4-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0zM12 9v4m0 4h.01"
+        />
+      </svg>
+    </button>
+
+    <!-- Out of stock -->
+
+    <button
+      type="button"
+      class="metric red"
+      (click)="filterByStatus('OUT_OF_STOCK')"
+      [disabled]="busy()"
+      title="Filter products out of stock"
+    >
+      <span>
+        Out of stock
+
+        <strong>
+          {{ summary()?.outOfStock ?? '—' }}
+        </strong>
+      </span>
+
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 12h8" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Success message -->
+
+  @if (successMessage()) {
+    <p class="notice positive" role="status">
+      {{ successMessage() }}
+    </p>
+  }
+
+  <!-- Error message -->
+
+  @if (actionError()) {
+    <p class="notice error" role="alert">
+      {{ actionError() }}
+    </p>
+  }
+
+  <!-- Category loading error -->
+
+  @if (optionsError()) {
+    <div class="notice error" role="alert">
+      {{ optionsError() }}
+
+      <button type="button" [disabled]="busy()" (click)="loadCategories()">Retry categories</button>
+    </div>
+  }
+
+  <!-- Product stock section -->
+
+  <section class="panel" aria-label="Product stock">
+    <div class="row">
+      <h2>Product stock</h2>
+
+      @if (pageData(); as result) {
+        <span>
+          {{ result.totalElements }}
+          {{ result.totalElements === 1 ? 'product' : 'products' }}
+        </span>
+      }
+    </div>
+
+    <!-- Search and filters -->
+
+    <form class="filters" [formGroup]="filterForm" (ngSubmit)="searchInventory()">
+      <input
+        type="search"
+        formControlName="search"
+        aria-label="Product name or SKU"
+        maxlength="150"
+        placeholder="Search by product name or SKU"
+      />
+
+      <select aria-label="Category" formControlName="categoryId">
+        <option [ngValue]="null">All categories</option>
+
+        @for (category of categories(); track category.id) {
+          <option [ngValue]="category.id">
+            {{ category.name }}
+          </option>
+        }
+      </select>
+
+      <select aria-label="Stock status" formControlName="status">
+        <option value="ALL">All statuses</option>
+
+        <option value="IN_STOCK">In stock</option>
+
+        <option value="LOW_STOCK">Low stock</option>
+
+        <option value="OUT_OF_STOCK">Out of stock</option>
+      </select>
+
+      <button type="submit" class="primary" [disabled]="busy()">Apply</button>
+
+      <button type="button" (click)="clearFilters()" [disabled]="busy()">Reset</button>
+    </form>
+
+    <!-- Inventory loading and error handling -->
+
+    @if (listError()) {
+      <div class="notice error" role="alert">
+        {{ listError() }}
+
+        <button type="button" (click)="loadInventory()" [disabled]="busy()">Retry</button>
+      </div>
+    } @else if (loading()) {
+      <p class="empty" role="status">Loading inventory…</p>
+    } @else if (pageData(); as result) {
+      <!-- Product table -->
+
+      <div class="scroll" tabindex="0" role="region" aria-label="Product stock levels">
+        <table class="stock">
+          <thead>
+            <tr>
+              <th>Product / SKU</th>
+              <th>Category</th>
+              <th class="num">Available</th>
+              <th class="num">Low limit</th>
+              <th>Status</th>
+              <th class="num">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (product of result.content; track product.productId) {
+              <tr>
+                <td class="wrap">
+                  <strong>
+                    {{ product.productName }}
+                  </strong>
+
+                  <small>
+                    {{ product.sku }}
+                  </small>
+                </td>
+
+                <td data-label="Category">
+                  {{ product.categoryName }}
+                </td>
+
+                <td data-label="Available" class="num">
+                  <strong>
+                    {{ product.quantity | number: '1.0-3' }}
+                    {{ product.unit }}
+                  </strong>
+                </td>
+
+                <td data-label="Low limit" class="num">
+                  {{ product.lowStockLimit | number: '1.0-3' }}
+                </td>
+
+                <td data-label="Status">
+                  @if (!product.productActive) {
+                    <span class="badge"> Inactive </span>
+                  } @else {
+                    @switch (product.stockStatus) {
+                      @case ('IN_STOCK') {
+                        <span class="badge green"> In stock </span>
+                      }
+
+                      @case ('LOW_STOCK') {
+                        <span class="badge amber"> Low stock </span>
+                      }
+
+                      @case ('OUT_OF_STOCK') {
+                        <span class="badge red"> Out of stock </span>
+                      }
+
+                      @default {
+                        <span class="badge"> Unknown </span>
+                      }
+                    }
+                  }
+                </td>
+
+                <!-- Product actions -->
+
+                <td>
+                  <div class="actions">
+                    @if (canManage() && product.productActive) {
+                      <button
+                        type="button"
+                        class="adjust"
+                        [disabled]="busy()"
+                        (click)="openAdjustment(product)"
+                      >
+                        Adjust
+                      </button>
+                    }
+
+                    <button type="button" [disabled]="busy()" (click)="openHistory(product)">
+                      History
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty">No matching products. Try resetting the filters.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+
+      @if (result.totalPages > 1 || result.page > 0) {
+        <footer>
+          <span> Page {{ result.page + 1 }} of {{ result.totalPages }} </span>
+
+          <button
+            type="button"
+            [disabled]="result.first || busy()"
+            (click)="loadInventory(result.page - 1)"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            [disabled]="result.last || busy()"
+            (click)="loadInventory(result.page + 1)"
+          >
+            Next
+          </button>
+        </footer>
+      }
+    }
+  </section>
+}

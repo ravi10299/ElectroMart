@@ -1,0 +1,363 @@
+<div class="employees-page">
+  <div class="page-heading">
+    <div>
+      <h1>Employee Management</h1>
+
+      <p>Manage your shop employees and access permissions.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="busy() || mode() !== null"
+      (click)="openCreate()"
+    >
+      + Add Employee
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (actionError()) {
+    <div class="alert danger" role="alert">
+      {{ actionError() }}
+    </div>
+  }
+
+  <!-- Create and Edit Employee Form -->
+
+  @if (mode() === 'create' || mode() === 'edit') {
+    <section class="card editor-card">
+      <div class="card-heading">
+        <h2>
+          {{ mode() === 'create' ? 'Add New Employee' : 'Edit Employee' }}
+        </h2>
+
+        <button type="button" class="btn secondary" [disabled]="saving()" (click)="closeEditor()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="employeeForm" (ngSubmit)="saveEmployee()">
+        <fieldset [disabled]="saving()">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="fullName">Full Name *</label>
+
+              <input
+                id="fullName"
+                formControlName="fullName"
+                placeholder="Enter employee name"
+                maxlength="100"
+              />
+
+              @if (
+                employeeForm.controls.fullName.touched && employeeForm.controls.fullName.invalid
+              ) {
+                <small class="field-error"> Enter a valid full name. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email Address *</label>
+
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="Enter email address"
+              />
+
+              @if (employeeForm.controls.email.touched && employeeForm.controls.email.invalid) {
+                <small class="field-error"> Enter a valid email address. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Mobile Number</label>
+
+              <input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                placeholder="Enter mobile number"
+                maxlength="20"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="role">Employee Role *</label>
+
+              <select id="role" formControlName="role">
+                @for (role of roles; track role) {
+                  <option [value]="role">
+                    {{ role }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            @if (mode() === 'create') {
+              <div class="form-group full-width">
+                <label for="password">Initial Password *</label>
+
+                <input
+                  id="password"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  placeholder="Minimum 12 characters"
+                />
+
+                @if (
+                  employeeForm.controls.password.touched && employeeForm.controls.password.invalid
+                ) {
+                  <small class="field-error">
+                    Password must contain 12–72 characters and not exceed 72 UTF-8 bytes.
+                  </small>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn secondary" (click)="closeEditor()">Cancel</button>
+
+            <button type="submit" class="btn primary" [disabled]="busy()">
+              @if (saving()) {
+                Saving...
+              } @else {
+                {{ mode() === 'create' ? 'Create Employee' : 'Save Changes' }}
+              }
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <!-- Reset Password Form -->
+
+  @if (mode() === 'password') {
+    <section class="card editor-card">
+      <div class="card-heading">
+        <h2>Reset Password</h2>
+      </div>
+
+      <p>
+        Reset password for
+        <strong>{{ selectedEmployee()?.fullName }}</strong>.
+      </p>
+
+      <form [formGroup]="passwordForm" (ngSubmit)="savePassword()">
+        <fieldset [disabled]="saving()">
+          <div class="form-group">
+            <label for="newPassword">New Password *</label>
+
+            <input
+              id="newPassword"
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="Enter new password"
+            />
+
+            @if (passwordForm.controls.password.touched && passwordForm.controls.password.invalid) {
+              <small class="field-error">
+                Enter a valid password of at least 12 characters, with a maximum of 72 UTF-8 bytes.
+              </small>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn secondary" (click)="closeEditor()">Cancel</button>
+
+            <button type="submit" class="btn primary" [disabled]="busy()">
+              {{ saving() ? 'Saving...' : 'Reset Password' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <!-- Employee Table -->
+
+  <section class="card">
+    <div class="table-toolbar">
+      <div>
+        <h2>All Employees</h2>
+
+        <p>Total records: {{ pageData()?.totalElements ?? 0 }}</p>
+      </div>
+
+      <form class="search-form" [formGroup]="searchForm" (ngSubmit)="searchEmployees()">
+        <input
+          formControlName="search"
+          placeholder="Search name or email..."
+          aria-label="Search employees"
+          maxlength="150"
+        />
+
+        <button type="submit" class="btn primary" [disabled]="busy()">Search</button>
+
+        <button type="button" class="btn secondary" [disabled]="busy()" (click)="clearSearch()">
+          Clear
+        </button>
+      </form>
+    </div>
+
+    @if (listError()) {
+      <div class="alert danger" role="alert">
+        {{ listError() }}
+
+        <button type="button" class="btn secondary" [disabled]="busy()" (click)="loadEmployees()">
+          Retry
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading employees...</div>
+    } @else if (pageData(); as result) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+
+              <th>Employee</th>
+
+              <th>Phone</th>
+
+              <th>Role</th>
+
+              <th>Status</th>
+
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (employee of result.content; track employee.id) {
+              <tr>
+                <td>#{{ employee.id }}</td>
+
+                <td>
+                  <div class="employee-info">
+                    <div class="avatar">
+                      {{ employee.fullName.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <div>
+                      <strong>{{ employee.fullName }}</strong>
+
+                      <small>{{ employee.email }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  {{ employee.phone || '—' }}
+                </td>
+
+                <td>
+                  <span class="role-badge">
+                    {{ employee.role }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="employee.active"
+                    [class.inactive]="!employee.active"
+                  >
+                    {{ employee.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  @if (employee.role === 'SHOP_ADMIN') {
+                    <span class="protected-label"> Protected Account </span>
+                  } @else {
+                    <div class="action-buttons">
+                      <button
+                        type="button"
+                        class="btn small edit"
+                        [disabled]="busy() || mode() !== null"
+                        (click)="openEdit(employee)"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn small"
+                        [class.disable]="employee.active"
+                        [class.enable]="!employee.active"
+                        [disabled]="busy() || mode() !== null"
+                        (click)="toggleStatus(employee)"
+                      >
+                        {{ employee.active ? 'Deactivate' : 'Activate' }}
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn small secondary"
+                        [disabled]="busy() || mode() !== null"
+                        (click)="openPassword(employee)"
+                      >
+                        Reset Password
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-state">No employees found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+
+      <div class="pagination">
+        <span>
+          @if (result.totalPages > 0) {
+            Page {{ result.page + 1 }} of {{ result.totalPages }}
+          } @else {
+            No records
+          }
+        </span>
+
+        <div class="pagination-buttons">
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.first || busy()"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.last || busy()"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

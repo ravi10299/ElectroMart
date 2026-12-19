@@ -1,0 +1,364 @@
+<header>
+  <div>
+    <small class="brand">ELECTROMART</small>
+
+    <h1>
+      {{ finance() ? 'Business dashboard' : 'My workspace' }}
+    </h1>
+  </div>
+
+  <nav>
+    @if (finance()) {
+      @if (data(); as d) {
+        <small> {{ d.asOf | date: 'dd MMM yyyy · h:mm a' }} IST </small>
+      }
+
+      <button (click)="load()" [disabled]="api.busy()">
+        {{ api.busy() ? 'Updating…' : '↻ Refresh' }}
+      </button>
+    }
+
+    @if (can('billing')) {
+      <a class="primary" routerLink="/billing"> ＋ New bill </a>
+    }
+  </nav>
+</header>
+
+@if (!finance()) {
+  <section>
+    <h2>Quick actions</h2>
+
+    <nav>
+      @for (item of links(); track item.path) {
+        <a [routerLink]="['/', item.path]">
+          {{ item.label }}
+        </a>
+      } @empty {
+        <p>No modules assigned.</p>
+      }
+    </nav>
+  </section>
+} @else {
+  @if (api.error()) {
+    <section role="alert">
+      {{ api.error() }}
+    </section>
+  }
+
+  @if (data(); as d) {
+    <!-- SUMMARY CARDS -->
+
+    <div class="four">
+      @for (
+        k of [
+          {
+            label: "Today's sales",
+            value: d.todaySales,
+            note: 'After returns · incl. GST',
+            icon: 'M3 17l6-6 4 4 8-9m-7 0h7v7',
+          },
+          {
+            label: 'Monthly revenue',
+            value: d.monthRevenue,
+            note: 'Month to date · excl. GST',
+            icon: 'M4 20V9h4v11zm6 0V4h4v16zm6 0V12h4v8z',
+          },
+          {
+            label: "Today's profit",
+            value: d.todayProfit,
+            note: 'Estimated · after expenses',
+            icon: 'M5 4h14M5 9h14M6 4c10 0 10 10 0 10l8 7',
+          },
+          {
+            label: 'Customer dues',
+            value: d.counts.due,
+            note: d.counts.openBills + ' outstanding bills',
+            icon: 'M3 6h18v14H3zM3 6l14-3v3m4 5h-6v4h6',
+          },
+        ];
+        track k.label
+      ) {
+        <section class="kpi">
+          <div class="row">
+            {{ k.label }}
+
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="k.icon" />
+            </svg>
+          </div>
+
+          <strong>
+            {{ money.format(k.value) }}
+          </strong>
+
+          <small>
+            {{ k.note }}
+          </small>
+        </section>
+      }
+    </div>
+
+    @if (d.fallbackLines) {
+      <p>
+        Profit uses current cost for
+        {{ d.fallbackLines }}
+        lines without saved cost.
+      </p>
+    }
+
+    <!-- TOTAL COUNTS -->
+
+    <section class="four counts">
+      <div>
+        Products
+        <b>{{ d.counts.products | number }}</b>
+      </div>
+
+      <div>
+        Customers
+        <b>{{ d.counts.customers | number }}</b>
+      </div>
+
+      <div>
+        Suppliers
+        <b>
+          {{ (d.counts.suppliers | number) ?? '—' }}
+        </b>
+      </div>
+
+      <div>
+        Low stock
+        <b>{{ d.low[0]?.total ?? 0 }}</b>
+      </div>
+    </section>
+
+    <!-- CHARTS -->
+
+    <div class="charts">
+      <!-- SALES VS EXPENSES -->
+
+      <section>
+        <div class="row">
+          <h2>Sales vs expenses</h2>
+
+          <small>Last 6 months</small>
+        </div>
+
+        @let g = chart();
+
+        @let m = g.points[selected()];
+
+        <div class="key">
+          <b>
+            {{ m.month + '-01' | date: 'MMM yyyy' }}
+          </b>
+
+          <span>
+            <i></i>
+            Net sales {{ money.format(m.sales) }}
+          </span>
+
+          <span>
+            <i class="green"></i>
+            Expenses {{ money.format(m.expenses) }}
+          </span>
+        </div>
+
+        <div class="plot">
+          @for (v of g.ticks; track $index) {
+            <div class="gridline" [style.top.%]="$index * 25">
+              <small>
+                {{ short.format(v) }}
+              </small>
+            </div>
+          }
+
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="salesFill" x2="0" y2="1">
+                <stop stop-color="#255dea" stop-opacity=".20" />
+
+                <stop offset="100%" stop-color="#255dea" stop-opacity=".01" />
+              </linearGradient>
+            </defs>
+
+            <polygon
+              [attr.points]="'0,' + g.zero + ' ' + g.sales + ' 100,' + g.zero"
+              fill="url(#salesFill)"
+            />
+
+            <polyline [attr.points]="g.sales" stroke="#255dea" />
+
+            <polyline [attr.points]="g.spent" stroke="#11ad90" />
+          </svg>
+
+          @for (p of g.points; track p.month) {
+            <button
+              [style.left.%]="p.x"
+              [class.chosen]="selected() === $index"
+              [attr.aria-pressed]="selected() === $index"
+              (click)="selected.set($index)"
+              (mouseenter)="selected.set($index)"
+              (focus)="selected.set($index)"
+            >
+              <i [style.top.%]="p.a"></i>
+
+              <i class="green" [style.top.%]="p.b"> </i>
+
+              <span>
+                {{ p.month + '-01' | date: 'MMM' }}
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- PAYMENT MODE CHART -->
+
+      <section>
+        <div class="row">
+          <h2>Payment mix</h2>
+
+          <small>This month</small>
+        </div>
+
+        <div class="mix">
+          <div class="ring" [style.background]="mix().fill">
+            <div>
+              <small>Billed</small>
+
+              <b>
+                {{ money.format(mix().total) }}
+              </b>
+            </div>
+          </div>
+
+          <div class="legend">
+            @for (p of d.modes; track p.name) {
+              <div class="row">
+                <span>
+                  <i [style.background]="colors[$index % colors.length]"> </i>
+
+                  {{ p.name }}
+                </span>
+
+                <b> {{ (p.amount * 100) / mix().total | number: '1.0-1' }}% </b>
+              </div>
+            } @empty {
+              <small>No bills yet</small>
+            }
+          </div>
+        </div>
+
+        <small> Original bill amounts before returns, including credit. </small>
+      </section>
+    </div>
+
+    <!-- DASHBOARD LISTS -->
+
+    <div class="lists">
+      <!-- RECENT SALES -->
+
+      <section>
+        <div class="row">
+          <h2>Recent bills</h2>
+
+          @if (can('sales')) {
+            <a routerLink="/sales"> All sales → </a>
+          }
+        </div>
+
+        @for (b of d.recent; track b.id) {
+          <div class="item">
+            <span>
+              POS-{{ b.id }}
+
+              <small>
+                {{ b.time | date: 'd MMM, h:mm a' }}
+              </small>
+            </span>
+
+            <em>
+              {{ b.mode }}
+            </em>
+
+            <b>
+              {{ money.format(b.amount) }}
+            </b>
+          </div>
+        } @empty {
+          <p>No sales yet.</p>
+        }
+      </section>
+
+      <!-- TOP SELLING PRODUCTS -->
+
+      <section>
+        <div class="row">
+          <h2>Top products</h2>
+
+          <small>This month</small>
+        </div>
+
+        @for (p of d.top; track $index) {
+          <div class="item">
+            <em>
+              {{ $index + 1 }}
+            </em>
+
+            <span>
+              {{ p.name }}
+
+              <small>
+                {{ p.qty | number }}
+                {{ p.unit }} net sold
+              </small>
+            </span>
+
+            <b>
+              {{ money.format(p.amount) }}
+            </b>
+          </div>
+        } @empty {
+          <p>No net sales this month.</p>
+        }
+      </section>
+
+      <!-- LOW STOCK ALERTS -->
+
+      <section>
+        <div class="row">
+          <h2>Low stock</h2>
+
+          @if (can('inventory')) {
+            <a routerLink="/inventory"> Inventory → </a>
+          }
+        </div>
+
+        @for (p of d.low; track $index) {
+          <div class="item">
+            <span>
+              {{ p.name }}
+            </span>
+
+            <em [class.out]="p.qty <= 0">
+              {{ p.qty <= 0 ? 'Out of stock' : (p.qty | number) + ' ' + p.unit }}
+            </em>
+          </div>
+        } @empty {
+          <p>All active products are above their limits.</p>
+        }
+      </section>
+    </div>
+
+    <!-- QUICK LINKS -->
+
+    <footer>
+      <a routerLink="/credit"> Udhaar Khata → </a>
+
+      <a routerLink="/reports"> View reports → </a>
+    </footer>
+  } @else if (api.busy()) {
+    <section role="status">Loading dashboard…</section>
+  }
+}

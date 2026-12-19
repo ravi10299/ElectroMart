@@ -1,0 +1,226 @@
+<div class="register-page">
+  <div class="register-card">
+    <div class="brand">
+      <div class="brand-icon">E</div>
+
+      <h1>ElectroMart</h1>
+
+      <p>Electronic & Electrical Shop Management</p>
+    </div>
+
+    @if (registeredShop(); as shop) {
+      <div class="success-section">
+        <div class="success-icon">✓</div>
+
+        <h2>Registration Successful!</h2>
+
+        <p>Your shop account has been created.</p>
+
+        <div class="success-details">
+          <p>
+            Shop Name: <strong>{{ shop.shopName }}</strong>
+          </p>
+
+          <p>
+            Shop Code: <strong>{{ shop.shopCode }}</strong>
+          </p>
+
+          <p>
+            Email: <strong>{{ shop.email }}</strong>
+          </p>
+
+          <p>
+            Role: <strong>{{ shop.role }}</strong>
+          </p>
+        </div>
+
+        <a routerLink="/login" class="login-link-button"> Continue to Login </a>
+      </div>
+    } @else {
+      <h2>Create Your Shop Account</h2>
+
+      <p class="subtitle">Start managing your business with ElectroMart.</p>
+
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+        <h3 class="section-title">Shop Information</h3>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="shopCode">Shop Code *</label>
+
+            <input
+              id="shopCode"
+              type="text"
+              formControlName="shopCode"
+              placeholder="EM002"
+              maxlength="30"
+            />
+
+            @if (registerForm.controls.shopCode.touched && registerForm.controls.shopCode.invalid) {
+              <small class="error">
+                Enter a valid shop code using 3–30 letters, numbers or hyphens.
+              </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="shopName">Shop Name *</label>
+
+            <input
+              id="shopName"
+              type="text"
+              formControlName="shopName"
+              placeholder="Enter shop name"
+              maxlength="150"
+            />
+
+            @if (registerForm.controls.shopName.touched && registerForm.controls.shopName.invalid) {
+              <small class="error"> Shop name is required. </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="city">City</label>
+
+            <input
+              id="city"
+              type="text"
+              formControlName="city"
+              placeholder="Enter city"
+              maxlength="100"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="state">State</label>
+
+            <input
+              id="state"
+              type="text"
+              formControlName="state"
+              placeholder="Enter state"
+              maxlength="100"
+            />
+          </div>
+        </div>
+
+        <h3 class="section-title">Owner Information</h3>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fullName">Full Name *</label>
+
+            <input
+              id="fullName"
+              type="text"
+              formControlName="fullName"
+              autocomplete="name"
+              placeholder="Enter full name"
+              maxlength="100"
+            />
+
+            @if (registerForm.controls.fullName.touched && registerForm.controls.fullName.invalid) {
+              <small class="error"> Full name is required. </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Mobile Number</label>
+
+            <input
+              id="phone"
+              type="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              placeholder="Enter mobile number"
+              maxlength="20"
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label for="email">Email Address *</label>
+
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              placeholder="Enter email address"
+              maxlength="150"
+            />
+
+            @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+              <small class="error"> Please enter a valid email address. </small>
+            }
+          </div>
+        </div>
+
+        <h3 class="section-title">Account Security</h3>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="password">Password *</label>
+
+            <div class="password-field">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="new-password"
+                placeholder="Minimum 12 characters"
+              />
+
+              <button type="button" class="toggle-password" (click)="togglePassword()">
+                {{ showPassword() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+
+            @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+              <small class="error">
+                Password must contain 12–72 characters and must not exceed 72 UTF-8 bytes.
+              </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword"> Confirm Password * </label>
+
+            <input
+              id="confirmPassword"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              placeholder="Confirm your password"
+            />
+
+            @if (registerForm.controls.confirmPassword.touched) {
+              @if (registerForm.controls.confirmPassword.hasError('required')) {
+                <small class="error"> Please confirm your password. </small>
+              } @else if (registerForm.hasError('passwordMismatch')) {
+                <small class="error"> Passwords do not match. </small>
+              }
+            }
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="error-box" role="alert">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <button class="register-button" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Creating Account...' : 'Create Shop Account' }}
+        </button>
+      </form>
+
+      <p class="login-link">
+        Already have an account?
+
+        <a routerLink="/login">Sign In</a>
+      </p>
+    }
+
+    <p class="footer-text">ElectroMart — Smart Business Management</p>
+  </div>
+</div>

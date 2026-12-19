@@ -1,0 +1,46 @@
+<aside class="sidebar" [class.collapsed]="collapsed()">
+  <div class="brand">
+    <div class="brand-logo">E</div>
+
+    <div class="brand-text">
+      <h2>ElectroMart</h2>
+
+      <span>Business Management</span>
+    </div>
+
+    <button type="button" class="mobile-close" aria-label="Close navigation" (click)="onNavigate()">
+      ×
+    </button>
+  </div>
+
+  <div class="menu-heading">MANAGEMENT</div>
+
+  <nav class="navigation" aria-label="Main navigation">
+    @for (item of items(); track item.path) {
+      <a
+        class="nav-item"
+        [routerLink]="['/', item.path]"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="item.label"
+        [title]="item.label"
+        (click)="onNavigate()"
+      >
+        <span class="nav-icon" aria-hidden="true">
+          {{ item.icon }}
+        </span>
+
+        <span class="nav-label">
+          {{ item.label }}
+        </span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <span class="footer-dot"></span>
+
+    <span class="footer-label"> ElectroMart v1.0 </span>
+  </div>
+</aside>

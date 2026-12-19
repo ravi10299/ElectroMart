@@ -1,0 +1,47 @@
+<header class="header">
+  <div class="header-left">
+    <button
+      type="button"
+      class="menu-button desktop-toggle"
+      aria-label="Toggle sidebar"
+      [attr.aria-expanded]="!collapsed()"
+      (click)="onToggleDesktop()"
+    >
+      ☰
+    </button>
+
+    <button
+      type="button"
+      class="menu-button mobile-toggle"
+      aria-label="Open navigation"
+      [attr.aria-expanded]="mobileOpen()"
+      (click)="onToggleMobile()"
+    >
+      ☰
+    </button>
+
+    <div class="shop-info">
+      <h2>{{ user()?.shopName || 'ElectroMart' }}</h2>
+
+      <p>Shop Management System</p>
+    </div>
+  </div>
+
+  <div class="header-right">
+    @if (user(); as currentUser) {
+      <div class="profile">
+        <div class="avatar">
+          {{ initials() }}
+        </div>
+
+        <div class="user-info">
+          <strong>{{ currentUser.fullName }}</strong>
+
+          <span>{{ roleLabel() }}</span>
+        </div>
+      </div>
+    }
+
+    <button type="button" class="logout-button" (click)="onLogout()">Logout</button>
+  </div>
+</header>

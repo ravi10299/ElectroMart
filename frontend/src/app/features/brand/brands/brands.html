@@ -1,0 +1,259 @@
+<div class="brands-page">
+  <div class="page-heading">
+    <div>
+      <h1>Brand Management</h1>
+
+      <p>Manage electrical and electronic product brands.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="busy() || showForm()"
+      (click)="openCreate()"
+    >
+      + Add Brand
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert danger" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Create and Edit Brand Form -->
+
+  @if (showForm()) {
+    <section class="card editor-card">
+      <div class="card-heading">
+        <h2>
+          {{ selectedBrand() ? 'Edit Brand' : 'Add New Brand' }}
+        </h2>
+
+        <button type="button" class="btn secondary" [disabled]="saving()" (click)="closeForm()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="brandForm" (ngSubmit)="saveBrand()">
+        <fieldset [disabled]="saving()">
+          <div class="form-group">
+            <label for="name"> Brand Name * </label>
+
+            <input
+              id="name"
+              type="text"
+              formControlName="name"
+              placeholder="Example: Havells"
+              maxlength="100"
+            />
+
+            @if (brandForm.controls.name.touched && brandForm.controls.name.invalid) {
+              <small class="field-error"> Please enter a valid brand name. </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="description"> Description </label>
+
+            <textarea
+              id="description"
+              formControlName="description"
+              placeholder="Enter brand description"
+              rows="4"
+              maxlength="500"
+            ></textarea>
+
+            <small class="character-count">
+              {{ brandForm.controls.description.value.length }}
+              / 500 characters
+            </small>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn secondary" (click)="closeForm()">Cancel</button>
+
+            <button type="submit" class="btn primary" [disabled]="busy()">
+              @if (saving()) {
+                Saving...
+              } @else {
+                {{ selectedBrand() ? 'Save Changes' : 'Create Brand' }}
+              }
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <!-- Brand List -->
+
+  <section class="card">
+    <div class="table-toolbar">
+      <div>
+        <h2>All Brands</h2>
+
+        <p>
+          Total matching brands:
+          {{ pageData()?.totalElements ?? 0 }}
+        </p>
+      </div>
+
+      <form class="search-form" [formGroup]="searchForm" (ngSubmit)="searchBrands()">
+        <input
+          type="text"
+          formControlName="search"
+          placeholder="Search brands..."
+          aria-label="Search brands"
+          maxlength="100"
+        />
+
+        <button type="submit" class="btn primary" [disabled]="busy() || showForm()">Search</button>
+
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="busy() || showForm()"
+          (click)="clearSearch()"
+        >
+          Clear
+        </button>
+      </form>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading brands...</div>
+    } @else if (pageData(); as result) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+
+              <th>Brand Name</th>
+
+              <th>Description</th>
+
+              <th>Status</th>
+
+              <th>Created At</th>
+
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (brand of result.content; track brand.id) {
+              <tr>
+                <td>#{{ brand.id }}</td>
+
+                <td>
+                  <div class="brand-info">
+                    <div class="brand-icon">
+                      {{ brand.name.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <strong>{{ brand.name }}</strong>
+                  </div>
+                </td>
+
+                <td class="description-cell">
+                  {{ brand.description || '—' }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="brand.active"
+                    [class.inactive]="!brand.active"
+                  >
+                    {{ brand.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  {{ brand.createdAt | date: 'dd MMM yyyy' }}
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+                    <button
+                      type="button"
+                      class="btn small edit"
+                      [disabled]="busy() || showForm()"
+                      (click)="openEdit(brand)"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn small"
+                      [class.disable]="brand.active"
+                      [class.enable]="!brand.active"
+                      [disabled]="busy() || showForm()"
+                      (click)="toggleStatus(brand)"
+                    >
+                      {{ brand.active ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-state">No brands found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+
+      <div class="pagination">
+        <span>
+          @if (result.totalPages > 0) {
+            Page {{ result.page + 1 }} of {{ result.totalPages }}
+          } @else {
+            No records
+          }
+        </span>
+
+        <div class="pagination-buttons">
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.first || busy() || showForm()"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.last || busy() || showForm()"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <p>Unable to display brands.</p>
+
+        <button type="button" class="btn primary" [disabled]="busy()" (click)="loadBrands()">
+          Retry
+        </button>
+      </div>
+    }
+  </section>
+</div>

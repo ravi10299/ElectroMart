@@ -1,0 +1,172 @@
+<a routerLink="/sales"> ← Sales </a>
+
+<h1>Sales returns</h1>
+
+@if (api.error()) {
+  <p role="alert">
+    {{ api.error() }}
+  </p>
+}
+
+@if (message()) {
+  <p role="status">
+    {{ message() }}
+  </p>
+}
+
+<fieldset [disabled]="api.busy()">
+  @if (approval(); as a) {
+    <section>
+      <h2>
+        POS-{{ a.id }}
+
+        · Product #{{ a.form.productId }}
+
+        × {{ a.form.quantity }}
+      </h2>
+
+      <p>
+        {{ a.form.reason }}
+
+        · {{ a.form.restock ? 'Restock' : 'Keep out of stock' }}
+      </p>
+
+      <p>
+        Return ₹{{ a.quote.amount | number: '1.2-2' }}
+
+        including GST ₹{{ a.quote.gst | number: '1.2-2' }}
+      </p>
+
+      <p>Reduce outstanding by ₹{{ a.quote.adjusted | number: '1.2-2' }}</p>
+
+      <h3>
+        Refund ₹{{ a.quote.refund | number: '1.2-2' }}
+
+        @if (a.quote.refund > 0) {
+          · {{ a.form.mode }}
+        }
+      </h3>
+
+      @if (pending()) {
+        <p>Result unconfirmed. Do not issue a second refund.</p>
+
+        <button (click)="save()">Retry same entry</button>
+      } @else {
+        <p>This records the refund. No funds are transferred automatically.</p>
+
+        <button (click)="approval.set(null)">Edit</button>
+
+        <button class="primary" (click)="save()">Confirm return</button>
+      }
+    </section>
+  } @else {
+    <form (ngSubmit)="find()">
+      <input name="bill" placeholder="POS-1" [(ngModel)]="term" />
+
+      <button class="primary">Find bill</button>
+    </form>
+
+    @if (data(); as d) {
+      <h2>
+        POS-{{ d.receipt.id }}
+
+        · {{ d.receipt.bill.customer }}
+
+        · {{ d.receipt.bill.mode }}
+      </h2>
+
+      <form (ngSubmit)="preview()">
+        <label>
+          Product
+
+          <select name="product" [(ngModel)]="form.productId">
+            <option [ngValue]="0">Select product</option>
+
+            @for (line of d.receipt.bill.lines; track line.productId) {
+              <option
+                [ngValue]="line.productId"
+                [disabled]="remaining(line.productId, line.quantity) <= 0"
+              >
+                {{ line.name }}
+
+                · {{ line.sku }}
+
+                · {{ remaining(line.productId, line.quantity) }}
+
+                {{ line.unit }} left
+              </option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Quantity
+
+          <input name="qty" type="number" min="0.001" step="0.001" [(ngModel)]="form.quantity" />
+        </label>
+
+        <label>
+          Reason
+
+          <input name="reason" maxlength="200" [(ngModel)]="form.reason" />
+        </label>
+
+        <label>
+          Refund mode
+
+          <select name="mode" [(ngModel)]="form.mode">
+            <option>CASH</option>
+
+            <option>UPI</option>
+
+            <option>CARD</option>
+          </select>
+        </label>
+
+        <label>
+          <input name="stock" type="checkbox" [(ngModel)]="form.restock" />
+
+          Resellable · add back to stock
+        </label>
+
+        <button class="primary">Preview return</button>
+      </form>
+
+      <h3>Return history</h3>
+
+      @for (entry of d.history; track entry.id) {
+        <section>
+          <strong>
+            RET-{{ entry.id }}
+
+            · {{ entry.createdAt | date: 'dd MMM yyyy, HH:mm' }}
+          </strong>
+
+          <p>
+            Product #{{ entry.productId }}
+
+            × {{ entry.quantity }}
+
+            · {{ entry.reason }}
+          </p>
+
+          <p>
+            Return ₹{{ entry.amount }}
+
+            · Credit reduced ₹{{ entry.adjusted }}
+
+            · Refund ₹{{ entry.refund }}
+
+            @if (entry.refund > 0) {
+              {{ entry.mode }}
+            }
+          </p>
+
+          {{ entry.movementId ? 'Restocked' : 'Kept out of stock' }}
+        </section>
+      } @empty {
+        <p>No returns on this bill.</p>
+      }
+    }
+  }
+</fieldset>

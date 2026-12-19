@@ -1,0 +1,235 @@
+<h1>Sales history</h1>
+
+<a href="credit"> Udhaar Khata · Admin, Manager, Accountant </a>
+
+@if (error()) {
+  <p role="alert">
+    {{ error() }}
+  </p>
+}
+
+@if (busy()) {
+  <p role="status">Loading…</p>
+}
+
+@if (receipt(); as r) {
+  <div class="actions">
+    <button (click)="back()">Back to sales</button>
+
+    <button class="primary" (click)="print(paper)">Reprint bill</button>
+  </div>
+
+  <article #paper>
+    <h2>{{ r.bill.shop }}</h2>
+
+    <strong> Receipt POS-{{ r.id }} · Copy </strong>
+
+    <p>
+      {{ r.createdAt | date: 'dd MMM yyyy, HH:mm' }}
+
+      · {{ r.bill.customer }}
+
+      · {{ r.bill.mode }}
+    </p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Discount</th>
+            <th>GST included</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (line of r.bill.lines; track line.productId) {
+            <tr>
+              <td>{{ line.name }} · {{ line.sku }}</td>
+
+              <td>{{ line.quantity }} {{ line.unit }}</td>
+
+              <td>₹{{ line.price | number: '1.2-2' }}</td>
+
+              <td>₹{{ line.discount | number: '1.2-2' }}</td>
+
+              <td>{{ line.rate }}% · ₹{{ line.gst | number: '1.2-2' }}</td>
+
+              <td>₹{{ line.total | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Gross ₹{{ r.bill.gross | number: '1.2-2' }}
+
+      · Discount ₹{{ r.bill.discount | number: '1.2-2' }}
+    </p>
+
+    <p>
+      Taxable ₹{{ r.bill.total - r.bill.gst | number: '1.2-2' }}
+
+      · GST ₹{{ r.bill.gst | number: '1.2-2' }}
+    </p>
+
+    <h2>Total ₹{{ r.bill.total | number: '1.2-2' }}</h2>
+  </article>
+} @else {
+  <form (ngSubmit)="apply()">
+    <fieldset [disabled]="busy()">
+      <label>
+        Search
+
+        <input
+          name="search"
+          [(ngModel)]="filters.search"
+          maxlength="120"
+          placeholder="POS-1 or customer"
+        />
+      </label>
+
+      <label>
+        From
+
+        <input name="from" type="date" [(ngModel)]="filters.from" />
+      </label>
+
+      <label>
+        To
+
+        <input name="to" type="date" [(ngModel)]="filters.to" />
+      </label>
+
+      <label>
+        Payment
+
+        <select name="mode" [(ngModel)]="filters.mode">
+          <option value="">All modes</option>
+          <option value="CASH">Cash</option>
+          <option value="UPI">UPI</option>
+          <option value="CARD">Card</option>
+          <option value="CREDIT">Credit</option>
+        </select>
+      </label>
+
+      <button class="primary" type="submit">Apply</button>
+
+      <button type="button" (click)="reset()">Reset</button>
+    </fieldset>
+  </form>
+
+  @if (result(); as p) {
+    <section class="summary" aria-label="Filtered totals">
+      <div>
+        Bills
+
+        <strong>{{ p.totals.count }}</strong>
+      </div>
+
+      <div>
+        Sales
+
+        <strong> ₹{{ p.totals.total | number: '1.2-2' }} </strong>
+      </div>
+
+      <div>
+        GST included
+
+        <strong> ₹{{ p.totals.gst | number: '1.2-2' }} </strong>
+      </div>
+
+      <div>
+        Cash
+
+        <strong> ₹{{ p.totals.cash | number: '1.2-2' }} </strong>
+      </div>
+
+      <div>
+        UPI
+
+        <strong> ₹{{ p.totals.upi | number: '1.2-2' }} </strong>
+      </div>
+
+      <div>
+        Card
+
+        <strong> ₹{{ p.totals.card | number: '1.2-2' }} </strong>
+      </div>
+
+      <div>
+        Credit sales
+
+        <strong>
+          ₹{{ p.totals.total - p.totals.cash - p.totals.upi - p.totals.card | number: '1.2-2' }}
+        </strong>
+      </div>
+    </section>
+
+    <p>Sales by original bill mode. Later collections appear in Udhaar Khata.</p>
+
+    @if (p.rows.length) {
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Bill</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Mode</th>
+              <th>GST</th>
+              <th>Total</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (sale of p.rows; track sale.id) {
+              <tr>
+                <td>POS-{{ sale.id }}</td>
+
+                <td>
+                  {{ sale.createdAt | date: 'dd MMM yyyy, HH:mm' }}
+                </td>
+
+                <td>
+                  {{ sale.customer }}
+                </td>
+
+                <td>
+                  {{ sale.mode }}
+                </td>
+
+                <td>₹{{ sale.gst | number: '1.2-2' }}</td>
+
+                <td>
+                  <strong> ₹{{ sale.total | number: '1.2-2' }} </strong>
+                </td>
+
+                <td>
+                  <button [disabled]="busy()" (click)="view(sale.id)">View bill</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button [disabled]="busy() || p.page === 0" (click)="load(p.page - 1)">Previous</button>
+
+        <span> Page {{ p.page + 1 }} of {{ p.pages }} </span>
+
+        <button [disabled]="busy() || p.page + 1 >= p.pages" (click)="load(p.page + 1)">
+          Next
+        </button>
+      </div>
+    } @else {
+      <p>No bills found. Try another date or reset the filters.</p>
+    }
+  }
+}

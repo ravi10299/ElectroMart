@@ -1,0 +1,200 @@
+<h1>POS Billing</h1>
+
+@if (canDiscount() && !pending()) {
+  <a href="credit">Udhaar Khata</a>
+}
+
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+
+@if (bill(); as b) {
+  <article #paper>
+    <h2>{{ b.shop }}</h2>
+
+    @if (receipt(); as sale) {
+      <b>Receipt POS-{{ sale.id }}</b>
+
+      · {{ sale.createdAt | date: 'dd MMM yyyy, HH:mm' }}
+    } @else {
+      <b>Preview · Not yet saved</b>
+    }
+
+    <p>{{ b.customer }} · {{ b.mode }}</p>
+
+    @if (b.mode === 'CREDIT') {
+      <p>Credit sale · Check ledger for current balance.</p>
+    }
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Discount</th>
+            <th>GST included</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (l of b.lines; track l.productId) {
+            <tr>
+              <td>{{ l.name }} · {{ l.sku }}</td>
+
+              <td>{{ l.quantity }} {{ l.unit }}</td>
+
+              <td>
+                {{ l.price | number: '1.2-2' }}
+              </td>
+
+              <td>
+                {{ l.discount | number: '1.2-2' }}
+              </td>
+
+              <td>{{ l.rate }}% · {{ l.gst | number: '1.2-2' }}</td>
+
+              <td>
+                {{ l.total | number: '1.2-2' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Gross ₹{{ b.gross | number: '1.2-2' }}
+
+      · Discount ₹{{ b.discount | number: '1.2-2' }}
+    </p>
+
+    <p>
+      Taxable ₹{{ b.total - b.gst | number: '1.2-2' }}
+
+      · GST ₹{{ b.gst | number: '1.2-2' }}
+    </p>
+
+    <h2>Total ₹{{ b.total | number: '1.2-2' }}</h2>
+  </article>
+
+  @if (receipt()) {
+    <button class="primary" (click)="print(paper)">Print receipt</button>
+
+    <button (click)="nextBill()">New bill</button>
+  } @else if (!pending()) {
+    <button (click)="preview.set(null)">Edit cart</button>
+
+    <button class="primary" [disabled]="busy()" (click)="pay()">
+      {{ b.mode === 'CREDIT' ? 'Save credit bill' : 'Payment received · Save bill' }}
+    </button>
+  }
+} @else if (!pending()) {
+  <fieldset [disabled]="busy()">
+    <section>
+      <h2>Customer · {{ buyer()?.name || 'Walk-in' }}</h2>
+
+      <input
+        #phone
+        placeholder="Customer name or phone"
+        (keyup.enter)="findCustomer(phone.value)"
+      />
+
+      <button (click)="findCustomer(phone.value)">Find customer</button>
+
+      <button (click)="buyer.set(null); matches.set([]); mode = 'CASH'">Walk-in</button>
+
+      @for (customer of matches(); track customer.id) {
+        <button (click)="buyer.set(customer); matches.set([])">
+          {{ customer.name }}
+          · {{ customer.phone }}
+        </button>
+      }
+    </section>
+
+    <section>
+      <h2>Products</h2>
+
+      <input #term placeholder="Name or SKU" (keyup.enter)="search(term.value)" />
+
+      <button (click)="search(term.value)">Search</button>
+
+      <div class="products">
+        @for (product of products(); track product.id) {
+          <button (click)="add(product)">
+            <b>{{ product.name }}</b>
+
+            · ₹{{ product.price }}
+
+            <small>
+              {{ product.sku }}
+
+              · {{ product.stock }}
+
+              {{ product.unit }} available
+            </small>
+          </button>
+        } @empty {
+          <p>No products to show.</p>
+        }
+      </div>
+    </section>
+
+    <section>
+      <h2>Cart</h2>
+
+      @for (row of rows; track row.id; let i = $index) {
+        <div class="line">
+          <b>
+            {{ row.name }}
+            · ₹{{ row.price }}/{{ row.unit }}
+          </b>
+
+          <label>
+            Qty
+
+            <input type="number" min="0.001" step="any" [(ngModel)]="row.quantity" />
+          </label>
+
+          @if (canDiscount()) {
+            <label>
+              Line discount ₹
+
+              <input type="number" min="0" step="0.01" [(ngModel)]="row.discount" />
+            </label>
+          }
+
+          <button (click)="rows.splice(i, 1)">Remove</button>
+        </div>
+      } @empty {
+        <p>Select a product to start.</p>
+      }
+
+      <select aria-label="Payment mode" [(ngModel)]="mode">
+        <option value="CASH">Cash</option>
+
+        <option value="UPI">UPI</option>
+
+        <option value="CARD">Card</option>
+
+        @if (canDiscount() && buyer()) {
+          <option value="CREDIT">Credit / Udhaar</option>
+        }
+      </select>
+
+      <button class="primary" [disabled]="!rows.length" (click)="review()">Preview bill</button>
+    </section>
+  </fieldset>
+}
+
+@if (pending()) {
+  <p>Pending checkout · {{ pending()?.requestId }}</p>
+
+  <button class="primary" [disabled]="busy()" (click)="pay()">Retry same checkout</button>
+}
+
+@if (busy()) {
+  <p role="status">Please wait…</p>
+}

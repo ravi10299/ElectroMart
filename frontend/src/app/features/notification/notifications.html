@@ -1,0 +1,182 @@
+@if (allowed()) {
+  @if (compact) {
+    <!-- DASHBOARD NOTIFICATION BAR -->
+
+    <a class="bar" routerLink="/notifications">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 11a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4M12 2v2" />
+      </svg>
+
+      Notifications
+
+      @if (feed(); as f) {
+        <b aria-live="polite"> {{ f.unread }} unread </b>
+      } @else {
+        <small>
+          {{ api.busy() ? 'Checking…' : 'Check failed' }}
+        </small>
+      }
+
+      <span>View all →</span>
+    </a>
+  } @else {
+    <!-- FULL NOTIFICATION PAGE -->
+
+    <main>
+      <header>
+        <div>
+          <a routerLink="/dashboard"> ← Dashboard </a>
+
+          <h1>Notifications</h1>
+        </div>
+
+        <button (click)="load()" [disabled]="api.busy()">
+          {{ api.busy() ? 'Updating…' : '↻ Refresh' }}
+        </button>
+      </header>
+
+      @if (api.error()) {
+        <p role="alert">
+          {{ api.error() }}
+        </p>
+      }
+
+      <section>
+        <!-- FILTERS -->
+
+        <nav>
+          @for (t of tabs(); track t) {
+            <button
+              [class.active]="tab() === t"
+              [attr.aria-pressed]="tab() === t"
+              (click)="tab.set(t); page.set(0)"
+            >
+              {{ t }}
+
+              @if (t === 'Unread' && feed(); as f) {
+                <b>
+                  {{ f.unread }}
+                </b>
+              }
+            </button>
+          }
+
+          <input
+            #box
+            type="search"
+            placeholder="Search name, SKU or bill"
+            aria-label="Search alerts"
+            [value]="search()"
+            (input)="search.set(box.value); page.set(0)"
+          />
+        </nav>
+
+        @if (feed()) {
+          <!-- BULK ACTIONS -->
+
+          <div class="tools">
+            <small aria-live="polite">
+              {{ filtered().length }}
+              matching alerts
+            </small>
+
+            <button [disabled]="api.busy() || !pending().length" (click)="load(pending())">
+              Mark page as read
+            </button>
+          </div>
+
+          <!-- NOTIFICATION LIST -->
+
+          @for (a of rows(); track a.key) {
+            <article [class.fresh]="!a.seen" [attr.data-kind]="a.kind">
+              <!-- ICON -->
+
+              <i aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  @if (a.kind === 'DUE') {
+                    <path d="M4 6h16v14H4zM4 6l13-3v3m3 5h-6v4h6" />
+                  } @else {
+                    <path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 5l9 5" />
+                  }
+                </svg>
+              </i>
+
+              <!-- PRODUCT OR CUSTOMER -->
+
+              <div>
+                <strong>
+                  {{ a.title }}
+                </strong>
+
+                <small>
+                  {{ a.code }} ·
+
+                  @if (a.kind === 'DUE') {
+                    Billed
+                    {{ a.billedOn | date: 'dd MMM yyyy' }}
+                  } @else {
+                    Alert limit
+
+                    {{ a.threshold | number }}
+                    {{ a.unit }}
+                  }
+                </small>
+              </div>
+
+              <!-- NOTIFICATION VALUE -->
+
+              <div class="value">
+                <em>
+                  {{ labels[a.kind] }}
+                </em>
+
+                <small>
+                  @if (a.kind === 'DUE') {
+                    {{ money.format(a.value) }} due
+                  } @else {
+                    {{ a.value | number }}
+                    {{ a.unit }} available
+                  }
+                </small>
+              </div>
+
+              <!-- ACTION BUTTONS -->
+
+              <div class="actions">
+                <a [routerLink]="a.kind === 'DUE' ? '/credit' : '/inventory'">
+                  {{ a.kind === 'DUE' ? 'Ledger' : 'Inventory' }} →
+                </a>
+
+                @if (!a.seen) {
+                  <button [disabled]="api.busy()" (click)="load([a])">Mark read</button>
+                } @else {
+                  <small>✓ Read</small>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p>
+              {{ tab() === 'Unread' && !search() ? 'All caught up.' : 'No matching alerts.' }}
+            </p>
+          }
+
+          <!-- PAGINATION -->
+
+          <footer>
+            <button [disabled]="page() === 0" (click)="page.set(page() - 1)">Previous</button>
+
+            <small> Page {{ page() + 1 }} of {{ pages() }} </small>
+
+            <button [disabled]="page() + 1 >= pages()" (click)="page.set(page() + 1)">Next</button>
+          </footer>
+        } @else if (api.busy()) {
+          <p role="status">Loading alerts…</p>
+        }
+      </section>
+
+      <small>
+        Checks every minute while visible. Reading an alert leaves the balance and stock unchanged.
+      </small>
+    </main>
+  }
+}

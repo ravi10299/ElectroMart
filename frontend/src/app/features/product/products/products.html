@@ -1,0 +1,552 @@
+<div class="products-page">
+  <div class="page-heading">
+    <div>
+      <h1>Product Management</h1>
+      <p>Manage your electrical and electronic product catalog.</p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="btn primary"
+        [disabled]="busy() || showForm() || !hasActiveCategory()"
+        (click)="openCreate()"
+      >
+        + Add Product
+      </button>
+    }
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (actionError()) {
+    <div class="alert danger" role="alert">
+      {{ actionError() }}
+    </div>
+  }
+
+  @if (optionsError()) {
+    <div class="alert danger">
+      {{ optionsError() }}
+
+      <button
+        type="button"
+        class="btn secondary"
+        [disabled]="busy() || showForm()"
+        (click)="loadOptions()"
+      >
+        Retry
+      </button>
+    </div>
+  }
+
+  @if (canManage() && options() && !hasActiveCategory()) {
+    <div class="alert warning">Please create or activate a category before adding products.</div>
+  }
+
+  <!-- Product Create / Edit Form -->
+
+  @if (showForm()) {
+    <section class="card editor-card">
+      <div class="card-heading">
+        <h2>
+          {{ selectedProduct() ? 'Edit Product' : 'Add New Product' }}
+        </h2>
+
+        <button type="button" class="btn secondary" [disabled]="saving()" (click)="closeForm()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="productForm" (ngSubmit)="saveProduct()">
+        <fieldset [disabled]="saving()">
+          <h3 class="section-title">Basic Information</h3>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="name">Product Name *</label>
+
+              <input
+                id="name"
+                formControlName="name"
+                placeholder="Example: LED Bulb 12W"
+                maxlength="150"
+              />
+
+              @if (productForm.controls.name.touched && productForm.controls.name.invalid) {
+                <small class="field-error"> Enter a valid product name. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="sku">SKU *</label>
+
+              <input id="sku" formControlName="sku" placeholder="HAV-LED-12W-001" maxlength="60" />
+
+              @if (productForm.controls.sku.touched && productForm.controls.sku.invalid) {
+                <small class="field-error"> Enter a valid SKU without spaces. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="barcode">Barcode</label>
+
+              <input
+                id="barcode"
+                formControlName="barcode"
+                placeholder="Enter or scan barcode"
+                maxlength="64"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="modelNumber">Model Number</label>
+
+              <input
+                id="modelNumber"
+                formControlName="modelNumber"
+                placeholder="Enter model number"
+                maxlength="100"
+              />
+            </div>
+
+            @if (options(); as data) {
+              <div class="form-group">
+                <label for="categoryId">Category *</label>
+
+                <select id="categoryId" formControlName="categoryId">
+                  <option [ngValue]="null">Select Category</option>
+
+                  @for (category of data.categories; track category.id) {
+                    <option
+                      [ngValue]="category.id"
+                      [disabled]="!category.active && category.id !== selectedProduct()?.categoryId"
+                    >
+                      {{ category.name }}
+                      {{ category.active ? '' : ' (Inactive)' }}
+                    </option>
+                  }
+                </select>
+
+                @if (
+                  productForm.controls.categoryId.touched && productForm.controls.categoryId.invalid
+                ) {
+                  <small class="field-error"> Select a category. </small>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="brandId">Brand</label>
+
+                <select id="brandId" formControlName="brandId">
+                  <option [ngValue]="null">Unbranded</option>
+
+                  @for (brand of data.brands; track brand.id) {
+                    <option
+                      [ngValue]="brand.id"
+                      [disabled]="!brand.active && brand.id !== selectedProduct()?.brandId"
+                    >
+                      {{ brand.name }}
+                      {{ brand.active ? '' : ' (Inactive)' }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+
+            <div class="form-group full-width">
+              <label for="description">Description</label>
+
+              <textarea
+                id="description"
+                formControlName="description"
+                rows="3"
+                maxlength="500"
+                placeholder="Enter product description"
+              ></textarea>
+            </div>
+          </div>
+
+          <h3 class="section-title">Pricing & Tax Information</h3>
+
+          <div class="form-grid">
+            @for (field of priceFields; track field.key) {
+              <div class="form-group">
+                <label [for]="field.key"> {{ field.label }} * </label>
+
+                <input
+                  [id]="field.key"
+                  type="number"
+                  [formControlName]="field.key"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                />
+
+                @if (
+                  productForm.controls[field.key].touched && productForm.controls[field.key].invalid
+                ) {
+                  <small class="field-error">
+                    Enter a valid non-negative price with up to 2 decimal places.
+                  </small>
+                }
+              </div>
+            }
+
+            <div class="form-group">
+              <label for="hsnCode">HSN Code</label>
+
+              <input
+                id="hsnCode"
+                formControlName="hsnCode"
+                inputmode="numeric"
+                maxlength="8"
+                placeholder="Enter HSN code"
+              />
+
+              @if (productForm.controls.hsnCode.touched && productForm.controls.hsnCode.invalid) {
+                <small class="field-error"> HSN must contain 4, 6 or 8 digits. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="gstRate">GST Rate (%) *</label>
+
+              <input
+                id="gstRate"
+                type="number"
+                formControlName="gstRate"
+                min="0"
+                max="100"
+                step="0.01"
+                placeholder="Enter GST rate"
+              />
+
+              @if (productForm.controls.gstRate.touched && productForm.controls.gstRate.invalid) {
+                <small class="field-error"> Enter a valid GST rate. </small>
+              }
+            </div>
+          </div>
+
+          <p class="help-text">
+            Wholesale price must not exceed retail price. Retail price must not exceed MRP.
+          </p>
+
+          <h3 class="section-title">Inventory & Warranty Configuration</h3>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="unit">Product Unit *</label>
+
+              <select id="unit" formControlName="unit">
+                @for (unit of options()?.units ?? []; track unit) {
+                  <option [ngValue]="unit">
+                    {{ unit }}
+                  </option>
+                }
+              </select>
+
+              @if (selectedProduct()) {
+                <small class="help-text"> Product unit cannot be changed after creation. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="lowStockLimit"> Low Stock Limit * </label>
+
+              <input
+                id="lowStockLimit"
+                type="number"
+                formControlName="lowStockLimit"
+                min="0"
+                step="0.001"
+              />
+
+              @if (
+                productForm.controls.lowStockLimit.touched &&
+                productForm.controls.lowStockLimit.invalid
+              ) {
+                <small class="field-error"> Enter a valid non-negative quantity. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="warrantyMonths"> Warranty (Months) * </label>
+
+              <input
+                id="warrantyMonths"
+                type="number"
+                formControlName="warrantyMonths"
+                min="0"
+                max="1200"
+                step="1"
+              />
+
+              @if (
+                productForm.controls.warrantyMonths.touched &&
+                productForm.controls.warrantyMonths.invalid
+              ) {
+                <small class="field-error"> Enter a whole number between 0 and 1200. </small>
+              }
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn secondary" (click)="closeForm()">Cancel</button>
+
+            <button type="submit" class="btn primary" [disabled]="busy()">
+              @if (saving()) {
+                Saving...
+              } @else {
+                {{ selectedProduct() ? 'Save Changes' : 'Create Product' }}
+              }
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <!-- Search And Filters -->
+
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <h2>All Products</h2>
+
+        <p class="help-text">
+          Total matching products:
+          {{ pageData()?.totalElements ?? 0 }}
+        </p>
+      </div>
+    </div>
+
+    <form class="filter-form" [formGroup]="filterForm" (ngSubmit)="searchProducts()">
+      <input
+        formControlName="search"
+        placeholder="Search name, SKU or barcode..."
+        aria-label="Search products"
+        maxlength="150"
+      />
+
+      <select formControlName="categoryId" aria-label="Filter by category">
+        <option [ngValue]="null">All Categories</option>
+
+        @for (category of options()?.categories ?? []; track category.id) {
+          <option [ngValue]="category.id">
+            {{ category.name }}
+          </option>
+        }
+      </select>
+
+      <select formControlName="brandId" aria-label="Filter by brand">
+        <option [ngValue]="null">All Brands</option>
+
+        @for (brand of options()?.brands ?? []; track brand.id) {
+          <option [ngValue]="brand.id">
+            {{ brand.name }}
+          </option>
+        }
+      </select>
+
+      <select formControlName="active" aria-label="Filter by status">
+        <option [ngValue]="null">All Status</option>
+
+        <option [ngValue]="true">Active</option>
+
+        <option [ngValue]="false">Inactive</option>
+      </select>
+
+      <button type="submit" class="btn primary" [disabled]="busy() || showForm()">Search</button>
+
+      <button
+        type="button"
+        class="btn secondary"
+        [disabled]="busy() || showForm()"
+        (click)="clearFilters()"
+      >
+        Clear
+      </button>
+    </form>
+
+    @if (listError()) {
+      <div class="alert danger">
+        {{ listError() }}
+
+        <button type="button" class="btn secondary" [disabled]="busy()" (click)="loadProducts()">
+          Retry
+        </button>
+      </div>
+    }
+
+    <!-- Product Table -->
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading products...</div>
+    } @else if (pageData(); as result) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category / Brand</th>
+
+              @if (canManage()) {
+                <th>Purchase Price</th>
+              }
+
+              <th>Wholesale Price</th>
+              <th>Retail Price</th>
+              <th>MRP</th>
+              <th>GST</th>
+              <th>Unit</th>
+              <th>Low Stock Limit</th>
+              <th>Status</th>
+
+              @if (canManage()) {
+                <th>Actions</th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (product of result.content; track product.id) {
+              <tr>
+                <td>
+                  <div class="product-info">
+                    <div class="product-icon">
+                      {{ product.name.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <div>
+                      <strong>{{ product.name }}</strong>
+
+                      <small>SKU: {{ product.sku }}</small>
+
+                      @if (product.barcode) {
+                        <small>{{ product.barcode }}</small>
+                      }
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <strong>{{ product.categoryName }}</strong>
+                  <small class="muted">
+                    {{ product.brandName || 'Unbranded' }}
+                  </small>
+                </td>
+
+                @if (canManage()) {
+                  <td>
+                    {{
+                      product.purchasePrice === null
+                        ? '—'
+                        : (product.purchasePrice | currency: 'INR')
+                    }}
+                  </td>
+                }
+
+                <td>
+                  {{ product.wholesalePrice | currency: 'INR' }}
+                </td>
+
+                <td class="retail-price">
+                  {{ product.retailPrice | currency: 'INR' }}
+                </td>
+
+                <td>
+                  {{ product.mrp | currency: 'INR' }}
+                </td>
+
+                <td>{{ product.gstRate }}%</td>
+
+                <td>{{ product.unit }}</td>
+
+                <td>{{ product.lowStockLimit }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="product.active"
+                    [class.inactive]="!product.active"
+                  >
+                    {{ product.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                @if (canManage()) {
+                  <td>
+                    <div class="action-buttons">
+                      <button
+                        type="button"
+                        class="btn small edit"
+                        [disabled]="busy() || showForm() || !options()"
+                        (click)="openEdit(product)"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn small"
+                        [class.disable]="product.active"
+                        [class.enable]="!product.active"
+                        [disabled]="busy() || showForm()"
+                        (click)="toggleStatus(product)"
+                      >
+                        {{ product.active ? 'Deactivate' : 'Activate' }}
+                      </button>
+                    </div>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="canManage() ? 11 : 9" class="empty-state">
+                  No products found.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+
+      <div class="pagination">
+        <span>
+          @if (result.totalPages > 0) {
+            Page {{ result.page + 1 }} of {{ result.totalPages }}
+          } @else {
+            No records
+          }
+        </span>
+
+        <div class="pagination-buttons">
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.first || busy() || showForm()"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.last || busy() || showForm()"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

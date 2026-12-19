@@ -1,0 +1,578 @@
+:host {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+
+  background: #f3f6fb;
+  color: #172947;
+  padding: 22px;
+
+  font: 14px/1.4 Inter, "Segoe UI", Arial, sans-serif;
+
+  --blue: #255dea;
+  --border: 1px solid #dfe6f1;
+
+  container-type: inline-size;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* COMMON LAYOUT */
+
+header,
+nav,
+.row,
+.item,
+.key,
+.mix,
+footer,
+.counts div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+nav,
+header,
+.key,
+footer {
+  flex-wrap: wrap;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+}
+
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+
+small,
+p {
+  color: #63738b;
+  font-size: 12px;
+}
+
+/* HEADER */
+
+.brand {
+  color: var(--blue);
+  font-weight: 800;
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+
+a,
+button {
+  color: var(--blue);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+}
+
+a {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+nav a,
+nav button {
+  font-size: 13px;
+  font-weight: 600;
+
+  border: var(--border);
+  color: #243954;
+  background: white;
+
+  border-radius: 9px;
+  padding: 10px 15px;
+}
+
+nav .primary {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+/* COMMON CARDS */
+
+section {
+  min-width: 0;
+  background: white;
+  border: var(--border);
+
+  border-radius: 16px;
+  padding: 20px;
+
+  box-shadow: 0 3px 8px #13396704;
+}
+
+.four,
+.charts,
+.lists {
+  display: grid;
+  gap: 16px;
+}
+
+.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* SUMMARY CARDS */
+
+.kpi {
+  font-weight: 600;
+  color: #4e6079;
+  padding: 16px 20px;
+}
+
+.kpi strong {
+  display: block;
+
+  font-size: clamp(22px, 2.4cqw, 32px);
+  color: #122846;
+  letter-spacing: -1px;
+
+  overflow-wrap: anywhere;
+}
+
+.kpi small {
+  font-weight: 400;
+}
+
+.kpi svg {
+  width: 34px;
+  height: 34px;
+
+  background: #edf2ff;
+  stroke: var(--blue);
+  stroke-width: 1.8;
+  fill: none;
+
+  padding: 7px;
+  border-radius: 10px;
+
+  flex: none;
+}
+
+/* SALES CARD */
+
+.kpi:first-child {
+  background:
+    radial-gradient(
+      circle at 105% 120%,
+      #ffffff15 33%,
+      transparent 33% 43%,
+      #ffffff0d 43% 55%,
+      transparent 55%
+    ),
+    linear-gradient(
+      115deg,
+      #1f4ed7,
+      #347bf7
+    );
+
+  border-color: transparent;
+  color: white;
+}
+
+.kpi:first-child :is(strong, small) {
+  color: white;
+}
+
+.kpi:first-child svg {
+  stroke: white;
+  background: #ffffff26;
+}
+
+/* PROFIT CARD */
+
+.kpi:nth-child(3) svg {
+  stroke: #079577;
+  background: #dff8f2;
+}
+
+/* CUSTOMER DUES CARD */
+
+.kpi:last-child svg {
+  stroke: #cc7008;
+  background: #fff1d9;
+}
+
+/* PRODUCT AND CUSTOMER COUNTS */
+
+.counts {
+  gap: 0;
+  padding: 14px 0;
+  color: #56677e;
+}
+
+.counts div {
+  padding: 0 8%;
+  border-right: var(--border);
+}
+
+.counts b {
+  color: #142842;
+  font-size: 20px;
+}
+
+.counts div:last-child {
+  border: none;
+}
+
+.counts div:last-child b {
+  color: #c6590a;
+}
+
+/* CHART LAYOUT */
+
+.charts {
+  grid-template-columns: 1.6fr 1fr;
+}
+
+.key {
+  justify-content: flex-start;
+  gap: 6px 18px;
+
+  font-size: 13px;
+  margin: 12px 0 24px;
+}
+
+i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+
+  border-radius: 50%;
+  background: var(--blue);
+
+  margin-right: 6px;
+}
+
+.green {
+  background: #11ad90;
+}
+
+/* SALES GRAPH */
+
+.plot {
+  position: relative;
+  height: 148px;
+
+  margin: 0 24px 28px 46px;
+}
+
+.gridline {
+  position: absolute;
+  width: 100%;
+
+  border-top: 1px dashed #dfe6ef;
+}
+
+.gridline small {
+  position: absolute;
+  right: 102%;
+  top: -9px;
+}
+
+.plot svg {
+  position: absolute;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: visible;
+}
+
+polyline {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.plot button {
+  position: absolute;
+
+  transform: translateX(-50%);
+
+  height: 100%;
+  width: min(20%, 46px);
+
+  border: none;
+  background: transparent;
+  padding: 0;
+
+  color: #66758a;
+  font-size: 12px;
+}
+
+.plot i,
+.plot span {
+  position: absolute;
+  left: 50%;
+
+  transform: translate(-50%, -50%);
+}
+
+.plot i {
+  border: 2px solid white;
+
+  width: 11px;
+  height: 11px;
+}
+
+.plot span {
+  top: calc(100% + 20px);
+}
+
+.plot .chosen {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.chosen i {
+  box-shadow: 0 0 0 4px #255dea18;
+}
+
+/* PAYMENT DONUT CHART */
+
+.mix {
+  margin: 22px 0;
+
+  justify-content: space-evenly;
+
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.ring,
+.ring div {
+  display: grid;
+  place-content: center;
+
+  border-radius: 50%;
+  aspect-ratio: 1;
+
+  text-align: center;
+}
+
+.ring {
+  width: 160px;
+}
+
+.ring div {
+  width: 120px;
+  background: white;
+
+  overflow-wrap: anywhere;
+  padding: 8px;
+
+  font-size: 17px;
+}
+
+.legend {
+  min-width: 132px;
+  font-size: 13px;
+}
+
+.legend .row {
+  margin: 12px 0;
+}
+
+/* RECENT BILLS AND PRODUCTS */
+
+.lists {
+  grid-template-columns: 1.06fr 1.1fr 1fr;
+}
+
+section > .row:first-child:has(h2) {
+  margin-bottom: 10px;
+}
+
+.item {
+  font-size: 13px;
+
+  min-height: 51px;
+  padding: 7px 0;
+
+  border-bottom: 1px solid #eef1f7;
+}
+
+.item:last-child {
+  border: 0;
+}
+
+.item span {
+  flex: 1;
+
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.item small {
+  display: block;
+  font-weight: 400;
+}
+
+em {
+  font: 600 11px/1.5 "Segoe UI", sans-serif;
+
+  color: #2457c6;
+  background: #edf3ff;
+
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.item b {
+  min-width: 60px;
+  text-align: right;
+
+  overflow-wrap: anywhere;
+  max-width: 45%;
+}
+
+/* LOW STOCK */
+
+.lists section:last-child em {
+  color: #9c5702;
+  background: #fff3d9;
+}
+
+.lists section:last-child .out,
+[role=alert] {
+  color: #b82e48;
+  background: #ffedf0;
+}
+
+/* TABLET RESPONSIVE */
+
+@container (max-width: 980px) {
+
+  .four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .counts {
+    row-gap: 10px;
+  }
+
+  .charts,
+  .lists {
+    grid-template-columns: 1fr;
+  }
+
+  .mix {
+    justify-content: center;
+    gap: 16px 40px;
+  }
+
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 640px) {
+
+  :host {
+    padding: 10px;
+    gap: 10px;
+  }
+
+}
+
+@container (max-width: 560px) {
+
+  .four {
+    gap: 8px;
+  }
+
+  section,
+  .kpi {
+    padding: 13px;
+  }
+
+  .kpi .row,
+  .counts div {
+    font-size: 12px;
+    gap: 3px;
+  }
+
+  .kpi svg {
+    display: none;
+  }
+
+  .kpi strong {
+    font-size: 20px;
+  }
+
+  .kpi small {
+    font-size: 11px;
+  }
+
+  .counts div {
+    padding: 0 5%;
+  }
+
+  .counts b {
+    font-size: 16px;
+  }
+
+  nav small {
+    width: 100%;
+  }
+
+  .key {
+    gap: 5px 10px;
+  }
+
+  .key b {
+    width: 100%;
+  }
+
+  .plot {
+    margin-left: 38px;
+    margin-right: 12px;
+  }
+
+  .mix {
+    gap: 10px;
+  }
+
+  .ring {
+    width: 132px;
+  }
+
+  .ring div {
+    width: 100px;
+    font-size: 14px;
+  }
+
+  .legend {
+    min-width: 110px;
+    font-size: 12px;
+  }
+
+}

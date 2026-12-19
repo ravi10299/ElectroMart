@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: #152a46;
+}
+
+fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+section,
+form,
+.scroll {
+  background: white;
+  border: 1px solid #dbe5ef;
+  border-radius: 12px;
+  margin: 12px 0;
+  padding: 14px;
+}
+
+section,
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+section strong {
+  flex: 1 1 220px;
+  overflow-wrap: anywhere;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+}
+
+button,
+input,
+select {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: white;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+button {
+  cursor: pointer;
+}
+
+.primary {
+  background: #174fa5;
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.scroll {
+  overflow-x: auto;
+  padding: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th,
+td {
+  text-align: left;
+  border-bottom: 1px solid #edf1f6;
+  padding: 12px;
+}
+
+th {
+  background: #f1f5fb;
+}
+
+[role="alert"] {
+  color: #ab2435;
+}
+
+[role="status"] {
+  color: #087759;
+}

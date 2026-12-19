@@ -1,0 +1,59 @@
+<div
+  class="admin-layout"
+  [class.sidebar-collapsed]="sidebarCollapsed()"
+  [class.mobile-open]="mobileOpen()"
+>
+  @if (mobileOpen()) {
+    <button
+      type="button"
+      class="mobile-overlay"
+      aria-label="Close navigation"
+      (click)="closeMobile()"
+    ></button>
+  }
+
+  <div class="sidebar-panel">
+    <app-sidebar
+      [items]="menuItems()"
+      [collapsed]="sidebarCollapsed()"
+      (navigationSelected)="closeMobile()"
+    ></app-sidebar>
+  </div>
+
+  <div class="main-panel">
+    <app-header
+      [user]="user()"
+      [collapsed]="sidebarCollapsed()"
+      [mobileOpen]="mobileOpen()"
+      (toggleDesktop)="toggleSidebar()"
+      (toggleMobile)="toggleMobile()"
+      (logoutRequested)="logout()"
+    ></app-header>
+
+    <main class="main-content">
+      @if (loading()) {
+        <div class="loading-card" role="status">
+          <div class="spinner"></div>
+
+          <p>Loading your workspace...</p>
+        </div>
+      } @else if (errorMessage()) {
+        <div class="error-card" role="alert">
+          <h3>Something went wrong</h3>
+
+          <p>{{ errorMessage() }}</p>
+
+          <button type="button" (click)="loadCurrentUser()">Try Again</button>
+        </div>
+      } @else if (verified()) {
+        <router-outlet></router-outlet>
+      }
+    </main>
+
+    <footer class="footer">
+      <span> ElectroMart — Electronic Shop Management System </span>
+
+      <span>Version 1.0</span>
+    </footer>
+  </div>
+</div>

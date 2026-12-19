@@ -1,0 +1,509 @@
+<div class="suppliers-page">
+  <div class="page-heading">
+    <div>
+      <h1>Supplier Management</h1>
+      <p>Manage your suppliers and business purchase relationships.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="busy() || showForm()"
+      (click)="openCreate()"
+    >
+      + Add Supplier
+    </button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (actionError()) {
+    <div class="alert danger" role="alert">
+      {{ actionError() }}
+    </div>
+  }
+
+  <!-- Create and Edit Supplier Form -->
+
+  @if (showForm()) {
+    <section class="card editor-card">
+      <div class="card-heading">
+        <h2>
+          {{ selectedSupplier() ? 'Edit Supplier' : 'Add New Supplier' }}
+        </h2>
+
+        <button type="button" class="btn secondary" [disabled]="saving()" (click)="closeForm()">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="supplierForm" (ngSubmit)="saveSupplier()">
+        <fieldset [disabled]="saving()">
+          <h3 class="section-title">Business Information</h3>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="supplierCode"> Supplier Code * </label>
+
+              <input
+                id="supplierCode"
+                formControlName="supplierCode"
+                placeholder="SUP-001"
+                maxlength="30"
+              />
+
+              @if (
+                supplierForm.controls.supplierCode.touched &&
+                supplierForm.controls.supplierCode.invalid
+              ) {
+                <small class="field-error"> Enter a valid supplier code of 3–30 characters. </small>
+              }
+
+              @if (selectedSupplier()) {
+                <small class="help-text"> Supplier code cannot be changed. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="companyName"> Company Name * </label>
+
+              <input
+                id="companyName"
+                formControlName="companyName"
+                placeholder="Enter company name"
+                maxlength="150"
+              />
+
+              @if (
+                supplierForm.controls.companyName.touched &&
+                supplierForm.controls.companyName.invalid
+              ) {
+                <small class="field-error"> Company name is required. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="contactPerson"> Contact Person </label>
+
+              <input
+                id="contactPerson"
+                formControlName="contactPerson"
+                placeholder="Enter contact person name"
+                maxlength="100"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="phone"> Mobile Number </label>
+
+              <input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                placeholder="Enter mobile number"
+                maxlength="20"
+              />
+            </div>
+
+            <div class="form-group full-width">
+              <label for="email"> Email Address </label>
+
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="supplier@example.com"
+                maxlength="150"
+              />
+
+              @if (supplierForm.controls.email.touched && supplierForm.controls.email.invalid) {
+                <small class="field-error"> Please enter a valid email address. </small>
+              }
+            </div>
+          </div>
+
+          <h3 class="section-title">Tax Information</h3>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="gstin">GSTIN</label>
+
+              <input
+                id="gstin"
+                class="uppercase"
+                formControlName="gstin"
+                placeholder="Enter GSTIN"
+                maxlength="15"
+              />
+
+              @if (supplierForm.controls.gstin.touched && supplierForm.controls.gstin.invalid) {
+                <small class="field-error"> GSTIN must contain 15 alphanumeric characters. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="pan">PAN Number</label>
+
+              <input
+                id="pan"
+                class="uppercase"
+                formControlName="pan"
+                placeholder="Enter PAN number"
+                maxlength="10"
+              />
+
+              @if (supplierForm.controls.pan.touched && supplierForm.controls.pan.invalid) {
+                <small class="field-error"> Enter a valid PAN format. </small>
+              }
+            </div>
+          </div>
+
+          <h3 class="section-title">Business Address</h3>
+
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="address"> Complete Address </label>
+
+              <textarea
+                id="address"
+                formControlName="address"
+                placeholder="Enter complete supplier address"
+                maxlength="255"
+                rows="3"
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="city">City</label>
+
+              <input id="city" formControlName="city" placeholder="Enter city" maxlength="100" />
+            </div>
+
+            <div class="form-group">
+              <label for="state">State</label>
+
+              <input id="state" formControlName="state" placeholder="Enter state" maxlength="100" />
+            </div>
+
+            <div class="form-group">
+              <label for="pinCode"> PIN Code </label>
+
+              <input
+                id="pinCode"
+                formControlName="pinCode"
+                inputmode="numeric"
+                placeholder="Enter PIN code"
+                maxlength="6"
+              />
+
+              @if (supplierForm.controls.pinCode.touched && supplierForm.controls.pinCode.invalid) {
+                <small class="field-error"> Enter a valid 6-digit PIN code. </small>
+              }
+            </div>
+          </div>
+
+          <h3 class="section-title">Financial Information</h3>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="openingBalance"> Opening Payable Balance (₹) * </label>
+
+              <input
+                id="openingBalance"
+                type="number"
+                formControlName="openingBalance"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+              />
+
+              <small class="help-text">
+                Initial amount payable to this supplier. Cannot be edited after creation.
+              </small>
+
+              @if (
+                supplierForm.controls.openingBalance.touched &&
+                supplierForm.controls.openingBalance.invalid
+              ) {
+                <small class="field-error"> Enter a valid non-negative amount. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="creditLimit"> Credit Limit (₹) </label>
+
+              <input
+                id="creditLimit"
+                type="number"
+                formControlName="creditLimit"
+                min="0"
+                step="0.01"
+                placeholder="Not configured"
+              />
+
+              <small class="help-text"> Leave blank if no credit limit is configured. </small>
+
+              @if (
+                supplierForm.controls.creditLimit.touched &&
+                supplierForm.controls.creditLimit.invalid
+              ) {
+                <small class="field-error"> Enter a valid non-negative credit limit. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="paymentTermsDays"> Payment Terms (Days) * </label>
+
+              <input
+                id="paymentTermsDays"
+                type="number"
+                formControlName="paymentTermsDays"
+                min="0"
+                max="365"
+                step="1"
+              />
+
+              <small class="help-text"> Example: 30 days. Use 0 for immediate payment. </small>
+
+              @if (
+                supplierForm.controls.paymentTermsDays.touched &&
+                supplierForm.controls.paymentTermsDays.invalid
+              ) {
+                <small class="field-error"> Enter a whole number between 0 and 365. </small>
+              }
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn secondary" (click)="closeForm()">Cancel</button>
+
+            <button type="submit" class="btn primary" [disabled]="busy()">
+              @if (saving()) {
+                Saving...
+              } @else {
+                {{ selectedSupplier() ? 'Save Changes' : 'Create Supplier' }}
+              }
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+
+  <!-- Supplier List -->
+
+  <section class="card">
+    <div class="table-toolbar">
+      <div>
+        <h2>All Suppliers</h2>
+
+        <p>
+          Total matching suppliers:
+          {{ pageData()?.totalElements ?? 0 }}
+        </p>
+      </div>
+
+      <form class="filter-form" [formGroup]="filterForm" (ngSubmit)="searchSuppliers()">
+        <input
+          formControlName="search"
+          placeholder="Search name, code or phone..."
+          aria-label="Search suppliers"
+          maxlength="150"
+        />
+
+        <select formControlName="active" aria-label="Filter supplier status">
+          <option [ngValue]="null">All Status</option>
+
+          <option [ngValue]="true">Active</option>
+
+          <option [ngValue]="false">Inactive</option>
+        </select>
+
+        <button type="submit" class="btn primary" [disabled]="busy() || showForm()">Search</button>
+
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="busy() || showForm()"
+          (click)="clearFilters()"
+        >
+          Clear
+        </button>
+      </form>
+    </div>
+
+    @if (listError()) {
+      <div class="alert danger" role="alert">
+        {{ listError() }}
+
+        <button type="button" class="btn secondary" [disabled]="busy()" (click)="loadSuppliers()">
+          Retry
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading suppliers...</div>
+    } @else if (pageData(); as result) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Supplier</th>
+
+              <th>Contact</th>
+
+              <th>Location</th>
+
+              <th>Opening Balance</th>
+
+              <th>Credit Limit</th>
+
+              <th>Payment Terms</th>
+
+              <th>Status</th>
+
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (supplier of result.content; track supplier.id) {
+              <tr>
+                <td>
+                  <div class="supplier-info">
+                    <div class="supplier-icon">
+                      {{ supplier.companyName.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <div>
+                      <strong>{{ supplier.companyName }}</strong>
+
+                      <small>{{ supplier.supplierCode }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <strong>
+                    {{ supplier.contactPerson || '—' }}
+                  </strong>
+
+                  <small class="muted">
+                    {{ supplier.phone || '—' }}
+                  </small>
+
+                  <small class="muted">
+                    {{ supplier.email || '' }}
+                  </small>
+                </td>
+
+                <td>
+                  {{ supplier.city || '—' }}
+
+                  <small class="muted">
+                    {{ supplier.state || '' }}
+                  </small>
+                </td>
+
+                <td class="amount">
+                  {{ supplier.openingBalance | currency: 'INR' }}
+                </td>
+
+                <td>
+                  {{
+                    supplier.creditLimit === null
+                      ? 'Not configured'
+                      : (supplier.creditLimit | currency: 'INR')
+                  }}
+                </td>
+
+                <td>
+                  {{
+                    supplier.paymentTermsDays === 0
+                      ? 'Immediate'
+                      : supplier.paymentTermsDays + ' Days'
+                  }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="supplier.active"
+                    [class.inactive]="!supplier.active"
+                  >
+                    {{ supplier.active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+                    <button
+                      type="button"
+                      class="btn small edit"
+                      [disabled]="busy() || showForm()"
+                      (click)="openEdit(supplier)"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn small"
+                      [class.disable]="supplier.active"
+                      [class.enable]="!supplier.active"
+                      [disabled]="busy() || showForm()"
+                      (click)="toggleStatus(supplier)"
+                    >
+                      {{ supplier.active ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="empty-state">No suppliers found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+
+      <div class="pagination">
+        <span>
+          @if (result.totalPages > 0) {
+            Page {{ result.page + 1 }} of {{ result.totalPages }}
+          } @else {
+            No records
+          }
+        </span>
+
+        <div class="pagination-buttons">
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.first || busy() || showForm()"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="btn secondary"
+            [disabled]="result.last || busy() || showForm()"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

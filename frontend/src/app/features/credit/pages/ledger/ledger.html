@@ -1,0 +1,197 @@
+<h1>Udhaar Khata</h1>
+
+@if (busy()) {
+  <p role="status">Loading…</p>
+}
+
+@if (error()) {
+  <p role="alert">
+    {{ error() }}
+  </p>
+}
+
+@if (message()) {
+  <p role="status">
+    {{ message() }}
+  </p>
+}
+
+<fieldset [disabled]="busy()">
+  @if (pending(); as p) {
+    <p>POS-{{ p.payment.saleId }} · ₹{{ p.payment.amount }} · {{ p.payment.mode }}</p>
+
+    <p>Do not collect money again.</p>
+
+    <button (click)="retry()">Retry same payment</button>
+  } @else if (ledger(); as l) {
+    <button (click)="list(page)">Back to accounts</button>
+
+    <button (click)="open(l.account.id)">Refresh</button>
+
+    <h2>
+      {{ l.account.name }}
+      · {{ l.account.phone }}
+    </h2>
+
+    <p>Credit limit ₹{{ l.account.creditLimit | number: '1.2-2' }}</p>
+
+    <h2>Pending ₹{{ l.account.due | number: '1.2-2' }}</h2>
+
+    @if (selected(); as b) {
+      <form (ngSubmit)="save()">
+        <strong>
+          POS-{{ b.saleId }}
+
+          · Due ₹{{ b.due | number: '1.2-2' }}
+        </strong>
+
+        <label>
+          Amount received
+
+          <input
+            type="number"
+            name="amount"
+            min="0.01"
+            [max]="b.due"
+            step="0.01"
+            required
+            [(ngModel)]="amount"
+          />
+        </label>
+
+        <label>
+          Mode
+
+          <select name="mode" [(ngModel)]="mode">
+            <option value="CASH">Cash</option>
+
+            <option value="UPI">UPI</option>
+
+            <option value="CARD">Card</option>
+          </select>
+        </label>
+
+        <button class="primary" type="submit">Record payment</button>
+
+        <button type="button" (click)="selected.set(null)">Cancel</button>
+      </form>
+    }
+
+    <h3>Credit bills</h3>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Bill</th>
+            <th>Date</th>
+            <th>Total</th>
+            <th>Received</th>
+            <th>Due</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (b of l.bills; track b.saleId) {
+            <tr>
+              <td>POS-{{ b.saleId }}</td>
+
+              <td>
+                {{ b.createdAt | date: 'dd MMM yyyy' }}
+              </td>
+
+              <td>₹{{ b.total | number: '1.2-2' }}</td>
+
+              <td>₹{{ b.paid | number: '1.2-2' }}</td>
+
+              <td>₹{{ b.due | number: '1.2-2' }}</td>
+
+              <td>
+                @if (b.due > 0) {
+                  <button (click)="choose(b)">Collect</button>
+                } @else {
+                  Paid
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Payment history</h3>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Receipt</th>
+            <th>Date</th>
+            <th>Bill</th>
+            <th>Mode</th>
+            <th>Amount</th>
+            <th>User</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (payment of l.payments; track payment.id) {
+            <tr>
+              <td>PAY-{{ payment.id }}</td>
+
+              <td>
+                {{ payment.createdAt | date: 'dd MMM yyyy, HH:mm' }}
+              </td>
+
+              <td>POS-{{ payment.saleId }}</td>
+
+              <td>
+                {{ payment.mode }}
+              </td>
+
+              <td>₹{{ payment.amount | number: '1.2-2' }}</td>
+
+              <td>#{{ payment.collectedBy }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">No payments yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <form (ngSubmit)="list(0, search)">
+      <input name="search" [(ngModel)]="search" maxlength="120" placeholder="Name or phone" />
+
+      <button class="primary" type="submit">Search</button>
+
+      <button type="button" (click)="list(0, '')">Reset</button>
+    </form>
+
+    @for (account of accounts().slice(0, 10); track account.id) {
+      <section>
+        <strong>
+          {{ account.name }}
+          · {{ account.phone }}
+        </strong>
+
+        <span> Due ₹{{ account.due | number: '1.2-2' }} </span>
+
+        <button (click)="open(account.id)">Open ledger</button>
+      </section>
+    } @empty {
+      @if (!busy()) {
+        <p>No matching credit bills.</p>
+      }
+    }
+
+    <button [disabled]="page === 0" (click)="list(page - 1)">Previous</button>
+
+    Page {{ page + 1 }}
+
+    <button [disabled]="accounts().length <= 10" (click)="list(page + 1)">Next</button>
+  }
+</fieldset>

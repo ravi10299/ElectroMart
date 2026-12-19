@@ -1,0 +1,115 @@
+<a routerLink="/sales"> ← Sales </a>
+
+<h1>Shop expenses</h1>
+
+@if (api.error()) {
+  <p role="alert">
+    {{ api.error() }}
+  </p>
+}
+
+@if (message()) {
+  <p role="status">
+    {{ message() }}
+  </p>
+}
+
+<fieldset [disabled]="api.busy()">
+  @if (pending(); as p) {
+    <p>
+      Confirming ₹{{ p.amount }}
+
+      · {{ p.note }}
+    </p>
+
+    <button (click)="save()">Retry same expense</button>
+  } @else {
+    <form (ngSubmit)="save()">
+      <label>
+        Date
+
+        <input type="date" name="spent" [max]="today" [(ngModel)]="form.spentOn" />
+      </label>
+
+      <label>
+        Category
+
+        <select name="category" [(ngModel)]="form.category">
+          @for (category of categories; track category) {
+            <option [value]="category">
+              {{ category }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Amount ₹
+
+        <input name="amount" type="number" min="0.01" step="0.01" [(ngModel)]="form.amount" />
+      </label>
+
+      <label>
+        Mode
+
+        <select name="mode" [(ngModel)]="form.mode">
+          <option>CASH</option>
+
+          <option>UPI</option>
+
+          <option>CARD</option>
+        </select>
+      </label>
+
+      <label>
+        Note
+
+        <input name="note" maxlength="200" [(ngModel)]="form.note" />
+      </label>
+
+      <button class="primary">Save expense</button>
+    </form>
+
+    <label>
+      Month
+
+      <input type="month" [(ngModel)]="month" (change)="load()" />
+    </label>
+
+    <button (click)="load()">Refresh</button>
+
+    @if (report(); as r) {
+      <h2>Total ₹{{ r.total | number: '1.2-2' }}</h2>
+
+      @for (expense of r.rows; track expense.id) {
+        <section>
+          <strong>
+            #{{ expense.id }}
+
+            · {{ expense.spentOn }}
+
+            · {{ expense.category }}
+
+            · ₹{{ expense.amount | number: '1.2-2' }}
+          </strong>
+
+          <p>
+            {{ expense.mode }}
+
+            · {{ expense.note }}
+
+            · User #{{ expense.actorId }}
+          </p>
+
+          @if (expense.voidReason) {
+            <p>Cancelled · {{ expense.voidReason }}</p>
+          } @else if (canCancel()) {
+            <button (click)="cancel(expense.id)">Cancel expense</button>
+          }
+        </section>
+      } @empty {
+        <p>No expenses for this month.</p>
+      }
+    }
+  }
+</fieldset>

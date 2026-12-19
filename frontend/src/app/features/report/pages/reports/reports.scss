@@ -1,0 +1,184 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: #142b47;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+h1 {
+  font-size: 26px;
+  margin: 10px 0 16px;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+a {
+  color: #174675;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+fieldset,
+header,
+nav,
+footer {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+fieldset,
+section,
+.cards div,
+.scroll {
+  min-width: 0;
+  background: white;
+  border: 1px solid #dce5ef;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 0;
+}
+
+header,
+nav,
+footer {
+  margin: 16px 0;
+}
+
+header strong {
+  margin-right: auto;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+}
+
+input,
+button {
+  font: inherit;
+  padding: 9px 12px;
+  border: 1px solid #ccd8e6;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+button:not(:disabled):hover {
+  border-color: #174675;
+}
+
+.primary {
+  background: #174675;
+  color: white;
+}
+
+.cards {
+  display: grid;
+  gap: 12px;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.cards div {
+  background: #f7fafe;
+}
+
+.cards div:nth-child(3) {
+  background: #144470;
+  color: white;
+}
+
+.cards div:nth-child(5) {
+  background: #edf9f4;
+}
+
+.cards b {
+  display: block;
+  margin-top: 8px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.loss,
+[role="alert"] {
+  color: #b52440;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 10px;
+  margin: 10px 0;
+  align-items: center;
+}
+
+.bar i {
+  height: 12px;
+  border-radius: 4px;
+  background: #087d70;
+}
+
+.bar i.negative {
+  background: #b52440;
+}
+
+.scroll {
+  overflow: auto;
+  padding: 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #e3eaf3;
+}
+
+th {
+  background: #edf4fa;
+}
+
+td:last-child,
+th:last-child {
+  text-align: right;
+}
+
+tbody tr:hover {
+  background: #f7fafe;
+}
+
+@media (max-width: 480px) {
+
+  .cards {
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .cards div {
+    padding: 12px;
+  }
+
+  .cards b {
+    font-size: 17px;
+  }
+}

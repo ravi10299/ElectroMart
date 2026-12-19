@@ -1,0 +1,182 @@
+<a routerLink="/sales"> ← Sales </a>
+
+<h1>Reports &amp; analytics</h1>
+
+<form (ngSubmit)="load()">
+  <fieldset [disabled]="api.busy() || exporting()">
+    <label>
+      From
+
+      <input type="date" name="from" [(ngModel)]="from" />
+    </label>
+
+    <label>
+      To
+
+      <input type="date" name="to" [(ngModel)]="to" />
+    </label>
+
+    <button class="primary">Apply</button>
+
+    <button type="button" (click)="preset(true)">Today</button>
+
+    <button type="button" (click)="preset(false)">This month</button>
+  </fieldset>
+</form>
+
+@if (api.error()) {
+  <p role="alert">
+    {{ api.error() }}
+  </p>
+}
+
+@if (api.busy()) {
+  <p role="status">Loading reports…</p>
+}
+
+@if (report(); as r) {
+  <header>
+    <strong> {{ r.from }} to {{ r.to }} </strong>
+
+    <button [disabled]="exporting()" (click)="download('excel')">Excel</button>
+
+    <button [disabled]="exporting()" (click)="download('pdf')">PDF</button>
+  </header>
+
+  <div class="cards">
+    <div>
+      Billed
+
+      <b>
+        {{ inr(r.sales) }}
+      </b>
+    </div>
+
+    <div>
+      Returns
+
+      <b>
+        {{ inr(r.returns) }}
+      </b>
+    </div>
+
+    <div>
+      Net sales incl. GST
+
+      <b>
+        {{ inr(r.net) }}
+      </b>
+    </div>
+
+    <div>
+      Expenses
+
+      <b>
+        {{ inr(r.expenses) }}
+      </b>
+    </div>
+
+    <div>
+      Est. operating profit
+
+      <b [class.loss]="r.profit < 0">
+        {{ inr(r.profit) }}
+      </b>
+    </div>
+
+    <div>
+      Current dues
+
+      <b>
+        {{ inr(r.outstanding) }}
+      </b>
+    </div>
+  </div>
+
+  <p>
+    {{ r.costNote }}
+  </p>
+
+  <section>
+    <h2>Monthly net sales</h2>
+
+    @for (row of r.sheets[2].rows; track row[0]) {
+      <div class="bar">
+        <span>
+          {{ row[0] }}
+        </span>
+
+        <i [class.negative]="+row[4] < 0" [style.width.%]="width(row[4], r.sheets[2].rows)"></i>
+
+        <strong>
+          {{ inr(row[4]) }}
+        </strong>
+      </div>
+    } @empty {
+      <p>No sales or returns in this period.</p>
+    }
+  </section>
+
+  <nav>
+    @for (sheet of r.sheets; track sheet.title; let i = $index) {
+      <button [class.primary]="tab() === i" (click)="select(i)">
+        {{ sheet.title }}
+      </button>
+    }
+  </nav>
+
+  @if (r.sheets[tab()]; as sheet) {
+    <h2>
+      {{ sheet.title }}
+    </h2>
+
+    @if (sheet.title.endsWith('- current')) {
+      <p>Current snapshot. Date filter does not apply.</p>
+    }
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            @for (column of sheet.columns; track column) {
+              <th>
+                {{ column }}
+              </th>
+            }
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (row of sheet.rows.slice(page() * size, (page() + 1) * size); track $index) {
+            <tr>
+              @for (value of row; track $index; let i = $index) {
+                <td>
+                  {{ sheet.columns[i].endsWith('INR') ? inr(value) : value }}
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="sheet.columns.length">No records</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (sheet.rows.length > size) {
+      <footer>
+        <button [disabled]="!page()" (click)="page.set(page() - 1)">Previous</button>
+
+        Page {{ page() + 1 }}
+
+        <button
+          [disabled]="(page() + 1) * size >= sheet.rows.length"
+          (click)="page.set(page() + 1)"
+        >
+          Next
+        </button>
+      </footer>
+    }
+  }
+}

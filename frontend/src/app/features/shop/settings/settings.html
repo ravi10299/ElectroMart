@@ -1,0 +1,272 @@
+<div class="settings-page">
+  <div class="page-heading">
+    <h1>Shop Settings</h1>
+
+    <p>Manage your business information, contact details and shop address.</p>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-card" role="status">
+      <div class="spinner"></div>
+
+      <p>Loading shop information...</p>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert error-alert" role="alert">
+      {{ errorMessage() }}
+
+      @if (!shop() && !loading()) {
+        <button type="button" class="retry-button" (click)="loadShop()">Try Again</button>
+      }
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert success-alert" role="status">✓ {{ successMessage() }}</div>
+  }
+
+  @if (warningMessage()) {
+    <div class="alert warning-alert" role="status">
+      {{ warningMessage() }}
+    </div>
+  }
+
+  @if (shop(); as currentShop) {
+    <section class="shop-profile">
+      <div class="shop-avatar">
+        {{ currentShop.shopName.charAt(0).toUpperCase() }}
+      </div>
+
+      <div class="shop-details">
+        <h2>{{ currentShop.shopName }}</h2>
+
+        <p>Shop Code: {{ currentShop.shopCode }}</p>
+
+        <p>Shop ID: {{ currentShop.shopId }}</p>
+      </div>
+
+      <span class="status-badge" [class.inactive]="!currentShop.active">
+        {{ currentShop.active ? 'Active' : 'Inactive' }}
+      </span>
+    </section>
+
+    <form [formGroup]="shopForm" (ngSubmit)="saveChanges()">
+      <fieldset [disabled]="saving()">
+        <section class="form-card">
+          <div class="section-heading">
+            <h3>Business Information</h3>
+
+            <p>Update your shop and owner information.</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="shopName">Shop Name *</label>
+
+              <input
+                id="shopName"
+                type="text"
+                formControlName="shopName"
+                placeholder="Enter shop name"
+                maxlength="150"
+              />
+
+              @if (shopForm.controls.shopName.touched && shopForm.controls.shopName.invalid) {
+                <small class="field-error"> Please enter a valid shop name. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="ownerName">Owner Name *</label>
+
+              <input
+                id="ownerName"
+                type="text"
+                formControlName="ownerName"
+                placeholder="Enter owner name"
+                maxlength="100"
+              />
+
+              @if (shopForm.controls.ownerName.touched && shopForm.controls.ownerName.invalid) {
+                <small class="field-error"> Please enter a valid owner name. </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="email">Shop Email</label>
+
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="Enter shop email"
+                maxlength="150"
+              />
+
+              @if (shopForm.controls.email.touched && shopForm.controls.email.invalid) {
+                <small class="field-error"> Please enter a valid email address. </small>
+              }
+
+              <small class="help-text"> This does not change your login email. </small>
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Mobile Number</label>
+
+              <input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                placeholder="Enter mobile number"
+                maxlength="20"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="gstin">GSTIN</label>
+
+              <input
+                id="gstin"
+                type="text"
+                class="uppercase"
+                formControlName="gstin"
+                placeholder="Enter GSTIN"
+                maxlength="15"
+              />
+
+              @if (shopForm.controls.gstin.touched && shopForm.controls.gstin.invalid) {
+                <small class="field-error"> GSTIN must contain 15 alphanumeric characters. </small>
+              }
+
+              <small class="help-text"> Optional — GST registration number. </small>
+            </div>
+
+            <div class="form-group">
+              <label for="shopCode">Shop Code</label>
+
+              <input
+                id="shopCode"
+                type="text"
+                [value]="currentShop.shopCode"
+                readonly
+                class="readonly-input"
+              />
+
+              <small class="help-text"> Shop code cannot be changed. </small>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-card">
+          <div class="section-heading">
+            <h3>Shop Address</h3>
+
+            <p>Manage your shop location and address.</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="address">Complete Address</label>
+
+              <textarea
+                id="address"
+                formControlName="address"
+                placeholder="Enter complete shop address"
+                maxlength="255"
+                rows="3"
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="city">City</label>
+
+              <input
+                id="city"
+                type="text"
+                formControlName="city"
+                placeholder="Enter city"
+                maxlength="100"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="state">State</label>
+
+              <input
+                id="state"
+                type="text"
+                formControlName="state"
+                placeholder="Enter state"
+                maxlength="100"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="pinCode">PIN Code</label>
+
+              <input
+                id="pinCode"
+                type="text"
+                inputmode="numeric"
+                formControlName="pinCode"
+                placeholder="Enter 6 digit PIN code"
+                maxlength="6"
+              />
+
+              @if (shopForm.controls.pinCode.touched && shopForm.controls.pinCode.invalid) {
+                <small class="field-error"> Please enter a valid 6 digit PIN code. </small>
+              }
+            </div>
+          </div>
+        </section>
+
+        <div class="form-actions">
+          @if (shopForm.dirty) {
+            <span class="unsaved-text"> You have unsaved changes </span>
+          }
+
+          <button
+            type="button"
+            class="reset-button"
+            [disabled]="saving() || !shopForm.dirty"
+            (click)="resetForm()"
+          >
+            Reset Changes
+          </button>
+
+          <button type="submit" class="save-button" [disabled]="saving() || !shopForm.dirty">
+            {{ saving() ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+
+    <section class="form-card system-card">
+      <div class="section-heading">
+        <h3>System Information</h3>
+
+        <p>Automatically maintained by ElectroMart.</p>
+      </div>
+
+      <div class="system-grid">
+        <div>
+          <span>Created At</span>
+
+          <strong>
+            {{ currentShop.createdAt | date: 'dd MMM yyyy, hh:mm a' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Last Updated</span>
+
+          <strong>
+            {{ currentShop.updatedAt | date: 'dd MMM yyyy, hh:mm a' }}
+          </strong>
+        </div>
+      </div>
+    </section>
+  }
+</div>

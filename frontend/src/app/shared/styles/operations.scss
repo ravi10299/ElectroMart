@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: #172b46;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+form,
+section {
+  background: white;
+  border: 1px solid #dce4ee;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+}
+
+label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin: 6px 0;
+}
+
+input:not([type=checkbox]),
+select,
+button {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  background: white;
+}
+
+button {
+  cursor: pointer;
+  margin: 4px;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.primary {
+  color: white;
+  background: #174fa5;
+}
+
+[role="alert"] {
+  color: #af2136;
+}
+
+[role="status"] {
+  color: #03734c;
+}
