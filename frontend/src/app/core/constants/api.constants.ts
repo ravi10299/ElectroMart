@@ -1,4 +1,7 @@
-export const API_BASE_URL = 'http://localhost:8080/api/v1';
+export const API_BASE_URL =
+  window.location.hostname === "localhost"
+    ? "http://localhost:8080/api/v1"
+    : "https://electromart-backend-hp1m.onrender.com/api/v1";
 
 export const AUTH_API = {
   LOGIN: `${API_BASE_URL}/auth/login`,
