@@ -608,9 +608,9 @@ public class PosService {
                         discount,
                         gst_rate,
                         gst_amount,
-                        line_total
+                        line_total, cost_at_sale
                     )
-                    VALUES(?,?,?,?,?,?,?,?,?,?)
+                    VALUES(?,?,?,?,?,?,?,?,?,?, (SELECT p.purchase_price FROM products p WHERE p.shop_id = ? AND p.id = ?))
                     """,
 
                     shop,
@@ -631,7 +631,7 @@ public class PosService {
 
                     line.gst(),
 
-                    line.total()
+                    line.total(), shop, line.productId()
             );
         }
 
