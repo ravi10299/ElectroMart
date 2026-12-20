@@ -1,24 +1,8 @@
 ALTER TABLE sale_items
-    ADD COLUMN cost_at_sale DECIMAL(12,2) NULL;
+    ADD COLUMN IF NOT EXISTS cost_at_sale DECIMAL(12,2) NULL;
 
 
-CREATE TRIGGER trg_sale_cost
-
-    BEFORE INSERT ON sale_items
-
-    FOR EACH ROW
-
-    SET NEW.cost_at_sale = (
-
-    SELECT p.purchase_price
-
-    FROM products p
-
-    WHERE p.shop_id = NEW.shop_id
-
-    AND p.id = NEW.product_id
-);
-
+-- TiDB has no triggers; PosService snapshots cost_at_sale on insert.
 
 CREATE INDEX ix_sales_report
 
